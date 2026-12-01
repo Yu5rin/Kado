@@ -97,6 +97,21 @@ public sealed class OpenTargets
         return hasLink || hasAttachments ? new EventMarkSet(hasLink, hasAttachments) : EventMarkSet.None;
     }
 
+    /// <summary>
+    /// タスクの題名の横に出す印。予定と同じ部品（地球儀・クリップ）で出す。
+    /// <para>右クリックの「リンクを開く」「添付を開く」と食い違わないよう、読み方は <see cref="For(TaskItem?)"/> と同じ。</para>
+    /// </summary>
+    public static EventMarkSet MarksOf(TaskItem? value)
+    {
+        if (value is null) return EventMarkSet.None;
+
+        var targets = For(value);
+        var hasLink = targets.HasLink;
+        var hasAttachments = targets.Attachments.Count > 0;
+
+        return hasLink || hasAttachments ? new EventMarkSet(hasLink, hasAttachments) : EventMarkSet.None;
+    }
+
     /// <summary>開ける予定の添付（https のものだけ）。メニューと印が共有する。</summary>
     private static IEnumerable<EventAttachment> OpenableAttachments(CalendarEvent value) =>
         EventMapper.EffectiveAttachments(value).Where(a => LinkRules.IsHttps(a.FileUrl));

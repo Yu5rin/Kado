@@ -32,6 +32,47 @@ public class EventMarksTests
         new(new ScheduledEvent(value, value.Date), null, showsTitle);
 
     // ------------------------------------------------------------------
+    // タスクの印（予定と同じ部品。右クリックのメニューと同じ条件）
+    // ------------------------------------------------------------------
+
+    private static TaskItem PlainTask() => new() { Id = "t1", Title = "集計" };
+
+    [Fact]
+    public void 何も持たないタスクには印を出さない()
+    {
+        Assert.Equal(EventMarkSet.None, OpenTargets.MarksOf(PlainTask()));
+        Assert.Equal(EventMarkSet.None, OpenTargets.MarksOf((TaskItem?)null));
+    }
+
+    [Theory]
+    [InlineData("https://example.com/task", true)]
+    [InlineData("file:///C:/Windows/System32/calc.exe", false)]
+    [InlineData("www.example.com", false)]
+    [InlineData(null, false)]
+    public void タスクの地球儀は右クリックのリンクを開くと同じ条件で出す(string? url, bool shown)
+    {
+        var value = PlainTask() with { Url = url };
+
+        Assert.Equal(shown, OpenTargets.MarksOf(value).HasLink);
+        Assert.Equal(OpenTargets.For(value).HasLink, OpenTargets.MarksOf(value).HasLink);
+    }
+
+    [Fact]
+    public void タスクのクリップはファイルの場所があれば出す()
+    {
+        var value = PlainTask() with
+        {
+            Attachments = TaskAttachments.ToJson([new TaskAttachment(@"C:\work\集計.xlsx")]),
+        };
+
+        var marks = OpenTargets.MarksOf(value);
+
+        Assert.True(marks.HasAttachments);
+        Assert.False(marks.HasLink);
+        Assert.Equal(OpenTargets.For(value).Attachments.Count > 0, marks.HasAttachments);
+    }
+
+    // ------------------------------------------------------------------
     // 判断（OpenTargets.MarksOf）
     // ------------------------------------------------------------------
 
@@ -43,7 +84,7 @@ public class EventMarksTests
         Assert.False(marks.HasLink);
         Assert.False(marks.HasAttachments);
         Assert.False(marks.Any);
-        Assert.Equal(EventMarkSet.None, OpenTargets.MarksOf(null));
+        Assert.Equal(EventMarkSet.None, OpenTargets.MarksOf((CalendarEvent?)null));
     }
 
     [Theory]

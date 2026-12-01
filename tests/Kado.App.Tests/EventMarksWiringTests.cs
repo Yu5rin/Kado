@@ -11,12 +11,12 @@ public class EventMarksWiringTests
     // 印を出す画面と、そこに置く個数（テンプレートの数）
     private static readonly (string File, int Count)[] Placements =
     [
-        ("MonthView.xaml", 2),          // チップ（EventChipTemplate）と複数日の帯（EventBandTemplate）
-        ("WeekView.xaml", 1),           // 終日の予定
-        ("DayView.xaml", 1),            // 終日の予定
+        ("MonthView.xaml", 3),          // チップ・複数日の帯・タスクのチップ
+        ("WeekView.xaml", 2),           // 終日の予定とタスク
+        ("DayView.xaml", 2),            // 終日の予定とタスク
         ("TimelineColumnView.xaml", 1), // 時間軸のブロック
-        ("AgendaView.xaml", 1),         // 一覧の予定の行
-        ("DayPaneView.xaml", 1),        // 右パネルの予定の行
+        ("AgendaView.xaml", 2),         // 一覧の予定とタスクの行
+        ("DayPaneView.xaml", 2),        // 右パネルの予定とタスクの行
     ];
 
     [Fact]
@@ -39,6 +39,22 @@ public class EventMarksWiringTests
                 Assert.Contains("DockPanel.Dock=\"Right\"", mark.Value, StringComparison.Ordinal);
                 Assert.Contains("MarkSize=", mark.Value, StringComparison.Ordinal);
             }
+        }
+    }
+
+    [Fact]
+    public void タスクの印は予定と同じ部品で_変換器から有無を受け取る()
+    {
+        // タスクを描くデータは Data にあり、リンクの判定を呼べない。部品の DataContext に結果を渡す
+        var controls = Read("Themes", "Controls.xaml");
+        Assert.Contains("<conv:TaskMarksConverter x:Key=\"TaskMarks\"", controls, StringComparison.Ordinal);
+
+        foreach (var file in new[] { "MonthView.xaml", "WeekView.xaml", "DayView.xaml", "AgendaView.xaml", "DayPaneView.xaml" })
+        {
+            var taskMarks = Regex.Matches(Read("Views", file), "<views:EventMarks\\b[^>]*TaskMarks[^>]*>");
+
+            Assert.Single(taskMarks);
+            Assert.Contains("DockPanel.Dock=\"Right\"", taskMarks[0].Value, StringComparison.Ordinal);
         }
     }
 

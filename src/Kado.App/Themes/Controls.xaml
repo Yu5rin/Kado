@@ -661,6 +661,8 @@
     </Style>
 
     <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+    <!-- タスクの題名の横の印（地球儀・クリップ）。EventMarks の DataContext に渡す -->
+    <conv:TaskMarksConverter x:Key="TaskMarks" />
 
     <!--
         カレンダー／タスクリストの1行（.ck）。

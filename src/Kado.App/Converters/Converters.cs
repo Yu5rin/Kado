@@ -31,6 +31,23 @@ public sealed class BoolToVisibilityConverter : IValueConverter
         value is Visibility.Visible;
 }
 
+/// <summary>
+/// タスクから、題名の横に出す印（地球儀・クリップ）の有無を読む。
+/// <para>
+/// 予定は表示用のデータが印の有無を持っているが、タスクを描くデータ（<c>ScheduledTask</c> など）は
+/// Data に置いてあり、リンクの判定（Presentation）を呼べない。そこで、印の部品の
+/// <c>DataContext</c> にこの結果を渡して、予定と同じ部品をそのまま使う。
+/// </para>
+/// </summary>
+public sealed class TaskMarksConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        Kado.Presentation.Links.OpenTargets.MarksOf(value as Kado.Data.Models.TaskItem);
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>null や空文字なら畳む。補足の行を出し分けるのに使う。</summary>
 /// <summary>
 /// 値が null でないかを bool にする。
