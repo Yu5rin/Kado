@@ -762,7 +762,8 @@
                 -->
                 <Button DockPanel.Dock="Right" Margin="0,0,4,0"
                         Visibility="{Binding ShowsSyncStatus, Converter={StaticResource InverseBoolToVisibility}}"
-                        ToolTip="{Binding SyncStatusText}">
+                        ToolTip="{Binding SyncStatusText}"
+                        AutomationProperties.Name="{Binding SyncStatusText}">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
                             <Setter Property="Command" Value="{Binding SyncButtonCommand}" />
@@ -774,7 +775,21 @@
                         </Style>
                     </Button.Style>
                     <Grid Width="10" Height="10">
-                        <Ellipse Fill="{Binding Sync.State, Converter={StaticResource SyncStateBrush}}" />
+                        <!-- 色だけで分けない。繋いでいないときは中の抜けた輪にする -->
+                        <Ellipse>
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{Binding Sync.State, Converter={StaticResource SyncStateBrush}}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Sync.State}" Value="Disconnected">
+                                            <Setter Property="Fill" Value="Transparent" />
+                                            <Setter Property="Stroke" Value="{DynamicResource Ink3Brush}" />
+                                            <Setter Property="StrokeThickness" Value="1.5" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
                         <Path Data="{StaticResource IconWarning}" Stretch="Uniform"
                               Width="6" Height="6" Stroke="{DynamicResource PanelBrush}" StrokeThickness="1.8"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -805,7 +820,7 @@
                              LostFocus="OnSearchLostFocus"
                              KeyDown="OnSearchKeyDown" />
 
-                    <Popup IsOpen="{Binding IsSearching, Mode=OneWay}" PlacementTarget="{Binding ElementName=SearchBox}"
+                    <Popup x:Name="SearchPopup" IsOpen="{Binding IsSearching, Mode=OneWay}" PlacementTarget="{Binding ElementName=SearchBox}"
                            Placement="Bottom" AllowsTransparency="True" StaysOpen="True"
                            HorizontalOffset="0" VerticalOffset="3">
                         <!-- 最小幅は検索欄そのものに連動させる。固定値だと帯（160〜220px）より広くなり、本体からはみ出す -->
@@ -830,7 +845,9 @@
                                     <ItemsControl ItemsSource="{Binding SearchResults}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border x:Name="Row" Padding="12,7" Cursor="Hand"
+                                                <views:FocusableRow x:Name="Row" Focusable="True" FocusVisualStyle="{StaticResource FocusRingStyle}"
+                                                        AutomationProperties.Name="{Binding Title, Mode=OneWay}"
+                                                        KeyDown="OnSearchResultKeyDown" Padding="12,7" Cursor="Hand"
                                                         Background="Transparent"
                                                         MouseLeftButtonDown="OnSearchResultClicked">
                                                     <DockPanel>
@@ -849,9 +866,12 @@
                                                                                     Converter={StaticResource NullToVisibility}}" />
                                                         </StackPanel>
                                                     </DockPanel>
-                                                </Border>
+                                                </views:FocusableRow>
 
                                                 <DataTemplate.Triggers>
+                                                    <Trigger SourceName="Row" Property="IsKeyboardFocused" Value="True">
+                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource SunkenBrush}" />
+                                                    </Trigger>
                                                     <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                                                         <Setter TargetName="Row" Property="Background"
                                                                 Value="{DynamicResource SunkenBrush}" />

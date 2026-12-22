@@ -14,7 +14,7 @@ internal sealed class FakeNotifier : INotifier
     /// <summary>音を鳴らすよう頼まれたか。</summary>
     public bool LastWithSound { get; private set; }
 
-    public void Notify(string title, string message, bool withSound = true)
+    public void Notify(string title, string message, bool withSound = true, DateOnly? date = null)
     {
         Sent.Add((title, message));
         LastWithSound = withSound;

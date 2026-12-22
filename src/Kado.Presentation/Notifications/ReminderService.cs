@@ -188,7 +188,7 @@ public sealed class ReminderService(CalendarWorkspace workspace, AppSettings set
 
         if (items.Length == 0 && dueLines.Count == 0)
         {
-            _notifier.Notify(heading, "予定はありません", _settings.NotifySound);
+            _notifier.Notify(heading, "予定はありません", _settings.NotifySound, today);
             return;
         }
 
@@ -213,7 +213,7 @@ public sealed class ReminderService(CalendarWorkspace workspace, AppSettings set
         }
 
         _notifier.Notify(
-            $"{heading} {items.Length}件", string.Join("\n", lines) + more, _settings.NotifySound);
+            $"{heading} {items.Length}件", string.Join("\n", lines) + more, _settings.NotifySound, today);
     }
 
     /// <summary>
@@ -277,7 +277,7 @@ public sealed class ReminderService(CalendarWorkspace workspace, AppSettings set
             _notified.Add(key);
             SaveNotified(today);
 
-            _notifier.Notify(value.Title, Detail(value, start), _settings.NotifySound);
+            _notifier.Notify(value.Title, Detail(value, start), _settings.NotifySound, scheduled.Date);
         }
     }
 

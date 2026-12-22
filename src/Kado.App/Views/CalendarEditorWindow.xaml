@@ -81,6 +81,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <RadioButton GroupName="Color" Margin="0,0,8,8" ToolTip="{Binding Name}"
+                                         AutomationProperties.Name="{Binding Name}"
                                          Cursor="Hand"
                                          FocusVisualStyle="{StaticResource FocusRingStyle}"
                                          IsChecked="{Binding Value, Mode=OneWay,

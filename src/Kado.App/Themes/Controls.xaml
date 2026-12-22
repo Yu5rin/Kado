@@ -714,7 +714,7 @@
                                 <!-- 文字「⋮⋮」ではなく IconGrip（12@1.5）に揃える（項目6） -->
                                 <Path Data="{StaticResource IconGrip}" Stretch="Uniform"
                                       Width="12" Height="12" VerticalAlignment="Center"
-                                      Stroke="{DynamicResource LineStrongBrush}" StrokeThickness="1.5"
+                                      Stroke="{DynamicResource ControlBorderBrush}" StrokeThickness="1.5"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                             </Border>
 
@@ -726,7 +726,8 @@
                             <ToggleButton x:Name="Bell" DockPanel.Dock="Right"
                                           IsChecked="{Binding Notifies, Mode=TwoWay}"
                                           Cursor="Hand" Margin="4,0,0,0"
-                                          Focusable="False"
+                                          FocusVisualStyle="{StaticResource FocusRingStyle}"
+                                          AutomationProperties.Name="このカレンダーの予定を知らせる"
                                           ToolTip="このカレンダーの予定を知らせるかどうか"
                                           Visibility="{Binding HasNotifyToggle,
                                                        Converter={StaticResource BoolToVisibility}}">

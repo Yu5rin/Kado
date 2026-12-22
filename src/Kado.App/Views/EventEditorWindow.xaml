@@ -227,6 +227,9 @@
                        TextWrapping="Wrap" Margin="0,-6,0,12"
                        Visibility="{Binding ScheduleLockReason, Converter={StaticResource NullToVisibility}}" />
 
+            <!-- ここから下は、無くても予定が成り立つ項目 -->
+            <Border Height="1" Margin="0,2,0,12" Background="{DynamicResource LineBrush}" />
+
             <StackPanel Margin="0,0,0,12" IsEnabled="{Binding IsEditable}">
                 <TextBlock Text="通知" Style="{StaticResource FieldLabelStyle}" />
                 <!--

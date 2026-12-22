@@ -174,10 +174,6 @@
                            Visibility="{Binding TaskListLockReason, Converter={StaticResource NullToVisibility}}" />
             </StackPanel>
 
-            <TextBlock Text="詳細" Style="{StaticResource FieldLabelStyle}" />
-            <TextBox Style="{StaticResource FieldNoteBoxStyle}" Margin="0,0,0,12"
-                     Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
-
             <!-- 資料や図面の置き場所。予定の URL 欄と同じ見た目。右クリックの「リンクを開く」で開く -->
             <TextBlock Text="URL" Style="{StaticResource FieldLabelStyle}" />
             <TextBox Style="{StaticResource FieldTextBoxStyle}"
@@ -228,6 +224,10 @@
             <TextBlock Text="{Binding AttachmentMessage}" Style="{StaticResource CaptionTextStyle}"
                        Foreground="{DynamicResource SundayBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
                        Visibility="{Binding AttachmentMessage, Converter={StaticResource NullToVisibility}}" />
+
+            <TextBlock Text="詳細" Margin="0,12,0,4" Style="{StaticResource FieldLabelStyle}" />
+            <TextBox Style="{StaticResource FieldNoteBoxStyle}" Margin="0,0,0,12"
+                     Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
 
             <!-- Google と同期するタスクでも、この2つはこの PC の Kado だけに残る -->
             <TextBlock Text="{Binding LocalOnlyNote}"

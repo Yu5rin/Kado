@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Kado.Presentation.ViewModels;
 
 namespace Kado.App.Views;
 
@@ -15,9 +16,16 @@ public partial class ToastWindow : Window
 
     private readonly DispatcherTimer _life = new() { Interval = TimeSpan.FromSeconds(10) };
 
-    public ToastWindow(string title, string message)
+    private readonly DateOnly? _date;
+
+    public ToastWindow(string title, string message, DateOnly? date = null)
     {
         InitializeComponent();
+        _date = date;
+
+        // 読んでいるあいだは消さない
+        MouseEnter += (_, _) => _life.Stop();
+        MouseLeave += (_, _) => _life.Start();
 
         TitleText.Text = title;
         MessageText.Text = message;
@@ -45,12 +53,12 @@ public partial class ToastWindow : Window
     /// <param name="title">見出し。</param>
     /// <param name="message">本文。</param>
     /// <param name="withSound">音を鳴らすか。続けて何件も出すときは最初の1件だけにする。</param>
-    public static void Show(string title, string message, bool withSound = true)
+    public static void Show(string title, string message, bool withSound = true, DateOnly? date = null)
     {
         // 古いものから引っ込める。積み上がると画面が埋まる
         while (Shown.Count >= MaxShown) Shown[0].Close();
 
-        var toast = new ToastWindow(title, message);
+        var toast = new ToastWindow(title, message, date);
         Shown.Add(toast);
 
         // 触らせない。入力を奪うと、打っている最中に文字が飛ぶ
@@ -104,13 +112,21 @@ public partial class ToastWindow : Window
         }
     }
 
-    private static double OffsetOf(int index) => Math.Max(index, 0) * StackStep;
+    /// <summary>下に積んだ小窓の実際の高さを足す。本文の長さで高さが変わる。</summary>
+    private static double OffsetOf(int index) => Shown.Take(Math.Max(index, 0)).Sum(t => t.ActualHeight + Gap);
 
     private void OnClicked(object sender, MouseButtonEventArgs e)
     {
         // Activate だけでは、トレイに入っている本体やスライド・ピン留めの本体は出てこない。
         // 2本目を起動したときと同じ App.BringToFront（ShellController.Show）を通す
         (Application.Current as App)?.BringToFront();
+
+        // 知らせた日を選んで、右パネルにその予定を出す
+        if (_date is { } day
+            && Application.Current?.Windows.OfType<MainWindow>().FirstOrDefault()?.DataContext is MainViewModel main)
+        {
+            main.SelectedDate = day;
+        }
 
         Close();
     }
@@ -121,6 +137,6 @@ public partial class ToastWindow : Window
         Close();
     }
 
-    /// <summary>積むときの間隔。小窓の高さは中身で変わるので、ゆとりを見た固定値にする。</summary>
-    private const double StackStep = 96;
+    /// <summary>積んだ小窓のあいだの余白。</summary>
+    private const double Gap = 4;
 }

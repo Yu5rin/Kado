@@ -19,6 +19,9 @@ public partial class WorkdayCalculatorWindow : Window
         InitializeComponent();
         DataContext = calculator;
 
+        // 低い画面や拡大表示で、下が作業領域の外に出ないようにする
+        MaxHeight = Math.Min(MaxHeight, SystemParameters.WorkArea.Height);
+
         calculator.ConfirmRemoval = (title, message) =>
             ConfirmWindow.Ask(this, title, message, "削除する", "キャンセル");
 

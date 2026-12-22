@@ -35,7 +35,9 @@
 
         <!-- 終日レーンのタスク。点線の丸印で予定と区別する -->
         <DataTemplate x:Key="AllDayTaskTemplate">
-            <Border x:Name="Box" CornerRadius="3" Padding="5,1" Margin="0,0,0,2" Cursor="SizeAll"
+            <views:FocusableRow
+                Focusable="True" OpensMenuOnEnter="True" FocusVisualStyle="{StaticResource FocusRingStyle}"
+                AutomationProperties.Name="{Binding Title, Mode=OneWay}" x:Name="Box" CornerRadius="3" Padding="5,1" Margin="0,0,0,2" Cursor="SizeAll"
                     Background="{DynamicResource AccentSoftBrush}"
                     BorderThickness="1" BorderBrush="{DynamicResource AccentBrush}"
                     ToolTip="ダブルクリックで編集 ・ 時間帯へドラッグすると作業時間を確保します"
@@ -59,7 +61,7 @@
                         <Run Text="{Binding Title, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><Path Data="{StaticResource IconRepeat}" Stretch="Uniform" Width="10" Height="10" Margin="4,0,0,0" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Stroke="{DynamicResource Ink3Brush}" Visibility="{Binding Source.IsRepeating, Converter={StaticResource BoolToVisibility}}" /></InlineUIContainer>
                     </TextBlock>
                 </DockPanel>
-            </Border>
+            </views:FocusableRow>
 
             <!-- 済みタスクは右パネル・一覧と同じ見た目に揃える（項目4） -->
             <DataTemplate.Triggers>
@@ -78,7 +80,9 @@
         </DataTemplate>
 
         <DataTemplate x:Key="AllDayEventTemplate">
-            <Border CornerRadius="3" Padding="5,1" Margin="0,0,0,2" Cursor="Hand"
+            <views:FocusableRow
+                Focusable="True" OpensMenuOnEnter="True" FocusVisualStyle="{StaticResource FocusRingStyle}"
+                AutomationProperties.Name="{Binding Label, Mode=OneWay}" CornerRadius="3" Padding="5,1" Margin="0,0,0,2" Cursor="Hand"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
                     ContextMenu="{StaticResource EventContextMenu}"
                     MouseLeftButtonDown="OnAllDayEventClicked"
@@ -92,7 +96,7 @@
                                Foreground="{DynamicResource InkBrush}"
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Tooltip}" />
                 </DockPanel>
-            </Border>
+            </views:FocusableRow>
         </DataTemplate>
 
         <!-- 日付ヘッダ1つ分 -->
@@ -140,7 +144,8 @@
                                   HorizontalAlignment="Center">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border CornerRadius="3" Padding="5,0" Margin="0,0,0,1"
+                                <views:FocusableRow
+                Focusable="True" OpensMenuOnEnter="True" FocusVisualStyle="{StaticResource FocusRingStyle}" CornerRadius="3" Padding="5,0" Margin="0,0,0,1"
                                         Cursor="Hand" ToolTip="ダブルクリックで編集 ・ 右クリックでメニュー"
                                         Tag="{Binding DataContext,
                                               RelativeSource={RelativeSource AncestorType=Window}}"
@@ -151,7 +156,7 @@
                                     <TextBlock Style="{StaticResource MicroTextStyle}" Text="{Binding Name}" FontWeight="SemiBold"
                                                Foreground="{Binding Name,
                                                            Converter={StaticResource MilestoneBrush}}" />
-                                </Border>
+                                </views:FocusableRow>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

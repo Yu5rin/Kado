@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using Kado.App.Views;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Kado.App.Shell;
@@ -646,6 +647,44 @@ public partial class MainWindow : Window, ISlideRevealHost
         Root.HorizontalAlignment = HorizontalAlignment.Stretch;
     }
 
+    /// <summary>検索の結果の上で、Enter で開き、上下で移り、Esc で入力欄に戻る。</summary>
+    private void OnSearchResultKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is not FocusableRow row) return;
+
+        switch (e.Key)
+        {
+            case Key.Enter when row.DataContext is SearchResultViewModel found:
+                ViewModel?.OpenSearchResult(found);
+                break;
+            case Key.Down:
+                row.MoveFocus(new TraversalRequest(FocusNavigationDirection.Down));
+                break;
+            case Key.Up:
+                if (!row.MoveFocus(new TraversalRequest(FocusNavigationDirection.Up))) FocusSearchBox();
+                break;
+            case Key.Escape:
+                FocusSearchBox();
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+    }
+
+    private static FocusableRow? FirstRow(DependencyObject parent)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is FocusableRow row) return row;
+            if (FirstRow(child) is { } found) return found;
+        }
+
+        return null;
+    }
+
     /// <summary>検索の結果を押したら、その日へ移って開く。</summary>
     private void OnSearchResultClicked(object sender, MouseButtonEventArgs e)
     {
@@ -891,6 +930,13 @@ public partial class MainWindow : Window, ISlideRevealHost
     /// <summary>Esc で検索をやめる。</summary>
     private void OnSearchKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Down && SearchPopup is { IsOpen: true, Child: { } results } && FirstRow(results) is { } first)
+        {
+            first.Focus();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Enter)
         {
             // 確定操作。待たずにすぐ検索する

@@ -26,7 +26,9 @@
         -->
         <!-- 予定1件。時刻を左に寄せて、縦に揃えて読めるようにする -->
         <DataTemplate x:Key="AgendaEventTemplate">
-            <Border Background="Transparent" Padding="0,3" Cursor="Hand"
+            <views:FocusableRow
+                Focusable="True" OpensMenuOnEnter="True" FocusVisualStyle="{StaticResource FocusRingStyle}"
+                AutomationProperties.Name="{Binding Title, Mode=OneWay}" Background="Transparent" Padding="0,3" Cursor="Hand"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
                     ContextMenu="{StaticResource EventContextMenu}"
                     MouseLeftButtonDown="OnEventClicked">
@@ -51,12 +53,14 @@
                                    Visibility="{Binding SubText, Converter={StaticResource NullToVisibility}}" />
                     </StackPanel>
                 </DockPanel>
-            </Border>
+            </views:FocusableRow>
         </DataTemplate>
 
         <!-- タスク1件。予定と見分けがつくようチェックを添える。押すとその場で完了を切り替える -->
         <DataTemplate x:Key="AgendaTaskTemplate">
-            <Border x:Name="Row" Background="Transparent" Padding="0,3" Cursor="Hand"
+            <views:FocusableRow
+                Focusable="True" OpensMenuOnEnter="True" FocusVisualStyle="{StaticResource FocusRingStyle}"
+                AutomationProperties.Name="{Binding Title, Mode=OneWay}" x:Name="Row" Background="Transparent" Padding="0,3" Cursor="Hand"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
                     ContextMenu="{StaticResource TaskContextMenu}"
                     MouseLeftButtonDown="OnTaskClicked">
@@ -92,7 +96,7 @@
                                    Visibility="{Binding DoneText, Converter={StaticResource NullToVisibility}}" />
                     </StackPanel>
                 </DockPanel>
-            </Border>
+            </views:FocusableRow>
 
             <DataTemplate.Triggers>
                 <!-- 遅れて完了したものが期限日に残した跡は、行ごと薄く出す。片付けたのはこの日ではない -->

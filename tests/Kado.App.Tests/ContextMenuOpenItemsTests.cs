@@ -220,7 +220,7 @@ public class ContextMenuOpenItemsTests
             var text = WithoutComments(File.ReadAllText(file));
 
             foreach (Match element in Regex.Matches(
-                         text, "<(\\w+)\\s[^<>]*?ContextMenu=\"\\{StaticResource (\\w+)\\}\"[^<>]*>", RegexOptions.Singleline))
+                         text, "<([\\w:]+)\\s[^<>]*?ContextMenu=\"\\{StaticResource (\\w+)\\}\"[^<>]*>", RegexOptions.Singleline))
             {
                 checkedCount++;
 
