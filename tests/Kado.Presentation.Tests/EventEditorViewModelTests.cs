@@ -428,7 +428,7 @@ public class EventEditorViewModelTests
         vm.Note = new string('あ', 8193);
 
         Assert.False(vm.CanSave);
-        Assert.Contains("説明", vm.ValidationMessage);
+        Assert.Contains("詳細", vm.ValidationMessage);
     }
 
     [Fact]

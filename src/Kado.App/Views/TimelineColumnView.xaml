@@ -15,6 +15,7 @@
 
     <UserControl.Resources>
         <conv:TimelineOffsetToMarginConverter x:Key="TimelineOffsetToMargin" />
+        <conv:TimelineLaneToMarginConverter x:Key="TimelineLaneToMargin" />
         <conv:EventColorBrushConverter x:Key="EventColorBrush" />
         <conv:EventColorFaceConverter x:Key="EventColorFace" />
         <conv:AllTrueToVisibilityConverter x:Key="AllTrueToVisibility" />
@@ -95,10 +96,18 @@
                                 MouseLeftButtonDown="OnBlockClicked"
                                 MouseMove="OnBlockDragging"
                                 Height="{Binding Height}"
-                                Margin="{Binding Top, Converter={StaticResource TimelineOffsetToMargin}}"
                                 Background="{Binding Color, Converter={StaticResource EventColorFace}}"
                                 BorderThickness="3,0,0,0"
                                 BorderBrush="{Binding Color, Converter={StaticResource EventColorBrush}}">
+                            <!-- 重なる予定は横に並べる。位置は列の幅とレーンから決める -->
+                            <Border.Margin>
+                                <MultiBinding Converter="{StaticResource TimelineLaneToMargin}">
+                                    <Binding Path="Top" />
+                                    <Binding Path="Lane" />
+                                    <Binding Path="LaneCount" />
+                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                </MultiBinding>
+                            </Border.Margin>
                             <!--
                                 時刻は書かない。置かれている場所そのものが時刻なので、
                                 短い予定だと時刻だけで埋まって題が読めなくなる。

@@ -33,7 +33,7 @@
         Ink3（4.20:1）との段差も 1.10/1.16 倍から 1.83/1.31 倍まで広がる
     -->
     <Color x:Key="InkColor">#DDE2E8</Color>
-    <Color x:Key="Ink2Color">#B9C1CA</Color>
+    <Color x:Key="Ink2Color">#CED5DD</Color>
     <Color x:Key="Ink3Color">#A7AFBA</Color>
 
     <Color x:Key="AccentColor">#6DC1E7</Color>

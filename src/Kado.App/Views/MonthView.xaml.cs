@@ -167,6 +167,17 @@ public partial class MonthView : UserControl
     /// 日を選ぶ今までどおりの動きは変えない。
     /// </para>
     /// </summary>
+    /// <summary>入りきらなかった件数を押すと、その日を日の表示で開く。</summary>
+    private void OnOverflowClicked(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not DayCellViewModel cell) return;
+        if (Window.GetWindow(this)?.DataContext is not MainViewModel main) return;
+
+        main.SelectDateCommand.Execute(cell.Date);
+        main.SwitchViewCommand.Execute("Day");
+        e.Handled = true;
+    }
+
     private void OnCellClicked(object sender, MouseButtonEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not DayCellViewModel cell) return;

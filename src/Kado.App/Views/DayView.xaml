@@ -101,6 +101,9 @@
                         AllowDrop="True" DragOver="OnAllDayDragOver" Drop="OnAllDayDropped">
                     <!-- 終日の予定・タスクが多い日でも3行ぶん程度で頭打ちにし、内側でスクロールさせる。
                          ここで抑えないと、時間軸が下へ押し出される -->
+                    <DockPanel>
+                    <views:OutsideHoursButton DockPanel.Dock="Top" Label="{Binding Day.EarlierLabel, Mode=OneWay}"
+                                              Blocks="{Binding Day.EarlierBlocks}" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   MaxHeight="88">
                     <StackPanel>
@@ -177,8 +180,15 @@
                         </ItemsControl>
                     </StackPanel>
                     </ScrollViewer>
+                    </DockPanel>
                 </Border>
             </DockPanel>
+        </Border>
+
+        <!-- 表示時間帯より後ろの予定の件数 -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}">
+            <views:OutsideHoursButton Margin="59,0,3,0" Label="{Binding Day.LaterLabel, Mode=OneWay}"
+                                      Blocks="{Binding Day.LaterBlocks}" />
         </Border>
 
         <!-- 時間軸 -->

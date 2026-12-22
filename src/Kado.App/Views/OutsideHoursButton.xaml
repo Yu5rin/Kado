@@ -1,0 +1,15 @@
+<!--
+    表示時間帯の外にある予定の件数。押すと一覧が出て、選ぶと編集を開く。
+    件数が無いときは何も出さない。
+-->
+<UserControl x:Class="Kado.App.Views.OutsideHoursButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <Button x:Name="Open" Cursor="Hand" Click="OnOpenClicked"
+            Style="{StaticResource GhostButtonStyle}" MinWidth="0" Padding="5,0" Margin="0,0,0,2"
+            HorizontalAlignment="Stretch"
+            ToolTip="表示時間帯の外にある予定を開きます"
+            Content="{Binding Label, ElementName=Root}"
+            Visibility="{Binding Label, ElementName=Root, Converter={StaticResource NullToVisibility}}" />
+</UserControl>

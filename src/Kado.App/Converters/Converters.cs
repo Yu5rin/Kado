@@ -587,3 +587,23 @@ public sealed class EdgePaddingConverter : IMultiValueConverter
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>
+/// 時間軸の予定の置き場所。値は順に、上端の位置・レーン・レーンの数・列の幅。
+/// </summary>
+public sealed class TimelineLaneToMarginConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values is not [double top, int lane, int count, double width]) return new Thickness(0);
+        if (count <= 1 || width <= 0) return new Thickness(0, top, 0, 0);
+
+        var step = width / count;
+
+        // 隣との間に 1px の隙間を空ける
+        return new Thickness(step * lane, top, Math.Max(step * (count - 1 - lane), 0) + (lane < count - 1 ? 1 : 0), 0);
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

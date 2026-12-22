@@ -201,15 +201,19 @@
                     AllowDrop="True" DragOver="OnAllDayDragOver" Drop="OnAllDayDropped">
                 <!-- 終日の予定・タスクが多い日でも3行ぶん程度で頭打ちにし、内側でスクロールさせる。
                      ここで抑えないと、7日のうち最も多い日に引きずられて時間軸が下へ押し出される -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              MaxHeight="88">
-                    <StackPanel>
-                        <ItemsControl ItemsSource="{Binding AllDayEvents}"
-                                      ItemTemplate="{StaticResource AllDayEventTemplate}" />
-                        <ItemsControl ItemsSource="{Binding Tasks}"
-                                      ItemTemplate="{StaticResource AllDayTaskTemplate}" />
-                    </StackPanel>
-                </ScrollViewer>
+                <DockPanel>
+                    <views:OutsideHoursButton DockPanel.Dock="Top" Label="{Binding EarlierLabel, Mode=OneWay}"
+                                              Blocks="{Binding EarlierBlocks}" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  MaxHeight="88">
+                        <StackPanel>
+                            <ItemsControl ItemsSource="{Binding AllDayEvents}"
+                                          ItemTemplate="{StaticResource AllDayEventTemplate}" />
+                            <ItemsControl ItemsSource="{Binding Tasks}"
+                                          ItemTemplate="{StaticResource AllDayTaskTemplate}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
 
             <DataTemplate.Triggers>
@@ -253,6 +257,25 @@
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><UniformGrid Rows="1" Columns="7" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+
+        <!-- 表示時間帯より後ろの予定の件数。無い列は何も出さず、どの列にも無ければ高さを取らない -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}">
+            <DockPanel>
+                <Border DockPanel.Dock="Left" Width="46" />
+                <Border DockPanel.Dock="Right" Width="{DynamicResource ScrollBarThickness}" />
+                <ItemsControl ItemsSource="{Binding Days}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="1" Columns="7" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <views:OutsideHoursButton Margin="3,0" Label="{Binding LaterLabel, Mode=OneWay}"
+                                                      Blocks="{Binding LaterBlocks}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </DockPanel>
         </Border>

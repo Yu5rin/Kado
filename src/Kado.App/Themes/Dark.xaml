@@ -19,9 +19,9 @@
         CaptionTextStyle（11px）・MicroTextStyle（10px）には 4.5:1 が要る
     -->
     <Color x:Key="InkColor">#E6E9EF</Color>
-    <Color x:Key="Ink2Color">#A8B0BE</Color>
+    <Color x:Key="Ink2Color">#C3CAD5</Color>
     <!-- 休業日の面の上でも 4.5:1 を保つため #8A93A3 から #939CAA へ明るくした -->
-    <Color x:Key="Ink3Color">#939CAA</Color>
+    <Color x:Key="Ink3Color">#9FA8B6</Color>
 
     <Color x:Key="AccentColor">#7AA5DF</Color>
     <Color x:Key="AccentSoftColor">#233247</Color>
@@ -44,7 +44,7 @@
         Sunken 比 1.42:1 まで離す（以前の #12151A は Sunken 比 1.08:1 で紛れていた）
     -->
     <Color x:Key="WorkingDayColor">#20242C</Color>
-    <Color x:Key="OffDayColor">#303439</Color>
+    <Color x:Key="OffDayColor">#363B42</Color>
 
     <!--
         マスを押したときと、マウスを載せたときの面。前後の月・休業日と見分けられること。
@@ -57,7 +57,7 @@
     <Color x:Key="CategoryAmberColor">#D59A55</Color>
 
     <!-- 完了したタスクの文字色。取り消し線が「済み」を担うため、Ink3 と同値でよい -->
-    <Color x:Key="DoneColor">#939CAA</Color>
+    <Color x:Key="DoneColor">#9FA8B6</Color>
 
     <Color x:Key="MilestoneSpecFaceColor">#4A3A14</Color>
     <Color x:Key="MilestoneSpecTextColor">#E8CD7E</Color>

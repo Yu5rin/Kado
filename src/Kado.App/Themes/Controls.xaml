@@ -68,6 +68,8 @@
 
     <!-- アイコンボタン -->
     <Style x:Key="IconButtonStyle" TargetType="Button">
+        <!-- 絵だけのボタンは、吹き出しの文を読み上げ名にする -->
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingStyle}" />
         <Setter Property="Width" Value="28" />
         <Setter Property="Height" Value="28" />
@@ -102,6 +104,8 @@
         入っているあいだはアクセント色で、留まっていることが一目で分かるようにする
     -->
     <Style x:Key="IconToggleButtonStyle" TargetType="ToggleButton">
+        <!-- 絵だけのボタンは、吹き出しの文を読み上げ名にする -->
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingStyle}" />
         <Setter Property="Width" Value="28" />
         <Setter Property="Height" Value="28" />

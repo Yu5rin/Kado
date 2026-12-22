@@ -295,7 +295,7 @@
                        Margin="0,0,0,12"
                        Visibility="{Binding CanUseAttachments, Converter={StaticResource InverseBoolToVisibility}}" />
 
-            <TextBlock Text="説明" Style="{StaticResource FieldLabelStyle}" />
+            <TextBlock Text="詳細" Style="{StaticResource FieldLabelStyle}" />
             <TextBox Style="{StaticResource FieldNoteBoxStyle}"
                      Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
         </StackPanel>

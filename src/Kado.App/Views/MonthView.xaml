@@ -315,6 +315,8 @@
                         休業日の面の上でも 4.5:1 を確保できるよう Ink2Brush を使う
                     -->
                     <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding OverflowLabel}" Margin="3,1,0,0"
+                               Cursor="Hand" TextDecorations="Underline" HorizontalAlignment="Left"
+                               ToolTip="この日を日の表示で開きます" MouseLeftButtonDown="OnOverflowClicked"
                                Foreground="{DynamicResource Ink2Brush}"
                                Visibility="{Binding OverflowLabel, Converter={StaticResource NullToVisibility}}" />
                 </StackPanel>

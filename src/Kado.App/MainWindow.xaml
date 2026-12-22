@@ -412,32 +412,35 @@
                     -->
                     <StackPanel Orientation="Horizontal">
                         <ToggleButton Content="一覧" Style="{StaticResource SegmentButtonStyle}"
-                                     ToolTip="予定とタスクを時系列で。予定のない日はまとめます"
+                                     ToolTip="一覧（1）：予定とタスクを時系列で。予定のない日はまとめます"
                                      IsChecked="{Binding CurrentView, Mode=OneWay,
                                                  Converter={StaticResource EnumToBool},
                                                  ConverterParameter=Agenda}"
                                      Command="{Binding SwitchViewCommand}"
                                      CommandParameter="Agenda" />
                         <ToggleButton Content="年" Style="{StaticResource SegmentButtonStyle}"
-                                     ToolTip="年度（4月〜翌3月）。ホイールで年度を送ります"
+                                     ToolTip="年（2）：年度（4月〜翌3月）。ホイールで年度を送ります"
                                      IsChecked="{Binding CurrentView, Mode=OneWay,
                                                  Converter={StaticResource EnumToBool},
                                                  ConverterParameter=Year}"
                                      Command="{Binding SwitchViewCommand}"
                                      CommandParameter="Year" />
                         <ToggleButton Content="月" Style="{StaticResource SegmentButtonStyle}"
+                                     ToolTip="月（3）"
                                      IsChecked="{Binding CurrentView, Mode=OneWay,
                                                  Converter={StaticResource EnumToBool},
                                                  ConverterParameter=Month}"
                                      Command="{Binding SwitchViewCommand}"
                                      CommandParameter="Month" />
                         <ToggleButton Content="週" Style="{StaticResource SegmentButtonStyle}"
+                                     ToolTip="週（4）"
                                      IsChecked="{Binding CurrentView, Mode=OneWay,
                                                  Converter={StaticResource EnumToBool},
                                                  ConverterParameter=Week}"
                                      Command="{Binding SwitchViewCommand}"
                                      CommandParameter="Week" />
                         <ToggleButton Content="日" Style="{StaticResource SegmentButtonStyle}"
+                                     ToolTip="日（5）"
                                      BorderThickness="0"
                                      IsChecked="{Binding CurrentView, Mode=OneWay,
                                                  Converter={StaticResource EnumToBool},
@@ -509,7 +512,7 @@
                     クライアント設定）は設定画面（⚙→設定…）へ移してある
                 -->
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
-                        ToolTip="メニュー" Click="OnSettingsClicked"
+                        ToolTip="メニュー（設定・実働日の取り込みなど）" Click="OnSettingsClicked"
                         ContextMenu="{StaticResource AppMenu}"
                         Visibility="{Binding UsesOverflowMenu, Converter={StaticResource InverseBoolToVisibility}}">
                     <Path Data="{StaticResource IconSettings}" Stretch="Uniform" Width="16" Height="16"
@@ -527,7 +530,7 @@
                     する（項目2・6）
                 -->
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
-                        Margin="0,0,2,0" ToolTip="メニュー" Click="OnOverflowClicked"
+                        Margin="0,0,2,0" ToolTip="メニュー（設定・実働日の取り込みなど）" Click="OnOverflowClicked"
                         ContextMenu="{StaticResource AppMenu}"
                         Visibility="{Binding UsesOverflowMenu, Converter={StaticResource BoolToVisibility}}">
                     <Path Data="{StaticResource IconMore}" Stretch="Uniform" Width="16" Height="16"

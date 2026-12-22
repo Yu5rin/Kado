@@ -153,6 +153,63 @@ public partial class DayPaneView : UserControl
         }
     }
 
+    // ------------------------------------------------------------------
+    // キーボードで行を選ぶ。Tab か上下キーで移り、Enter で開き、Delete で消す。
+    // タスクは Space で済みを切り替える
+    // ------------------------------------------------------------------
+
+    private void OnEventRowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (RowOf<DayEventViewModel>(sender) is not { } row) return;
+        if (MoveRowFocus((UIElement)sender, e)) return;
+
+        var command = e.Key switch
+        {
+            Key.Enter => row.Main.EditEventCommand,
+            Key.Delete => row.Main.DeleteEventCommand,
+            _ => null,
+        };
+
+        if (command is null || Keyboard.Modifiers != ModifierKeys.None || !command.CanExecute(row.Item)) return;
+
+        command.Execute(row.Item);
+        e.Handled = true;
+    }
+
+    private void OnTaskRowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (RowOf<TaskListItemViewModel>(sender) is not { } row) return;
+        if (MoveRowFocus((UIElement)sender, e)) return;
+
+        var command = e.Key switch
+        {
+            Key.Enter => row.Main.EditTaskCommand,
+            Key.Delete => row.Main.DeleteTaskCommand,
+            Key.Space => row.Main.ToggleTaskDoneCommand,
+            _ => null,
+        };
+
+        if (command is null || Keyboard.Modifiers != ModifierKeys.None || !command.CanExecute(row.Item)) return;
+
+        command.Execute(row.Item);
+        e.Handled = true;
+    }
+
+    private (MainViewModel Main, T Item)? RowOf<T>(object sender) where T : class =>
+        sender is FrameworkElement { DataContext: T item } && DataContext is MainViewModel main
+            ? (main, item)
+            : null;
+
+    private static bool MoveRowFocus(UIElement row, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Up or Key.Down) || Keyboard.Modifiers != ModifierKeys.None) return false;
+
+        var direction = e.Key == Key.Up ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next;
+        row.MoveFocus(new TraversalRequest(direction));
+        e.Handled = true;
+        return true;
+    }
+
     private void OnEventClicked(object sender, MouseButtonEventArgs e) =>
         Open<DayEventViewModel>(sender, e, (main, item) => main.EditEventCommand.Execute(item));
 

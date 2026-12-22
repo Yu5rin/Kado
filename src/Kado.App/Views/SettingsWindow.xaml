@@ -544,7 +544,7 @@
                     <StackPanel Style="{StaticResource FieldGroupStyle}">
                         <TextBlock Text="自動バックアップ" Style="{StaticResource FieldLabelStyle}" />
                         <TextBlock Style="{StaticResource FieldNoteStyle}"
-                                   Text="起動のたびに、直近5回分のバックアップを自動で残しています。" />
+                                   Text="起動したときに1日1回バックアップを取り、直近5回分を残しています。" />
                         <TextBlock Style="{StaticResource FieldNoteStyle}"
                                    Text="バックアップは、データの保存先の backups フォルダにあります。" />
                     </StackPanel>

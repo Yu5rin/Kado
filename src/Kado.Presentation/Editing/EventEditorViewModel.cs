@@ -778,7 +778,7 @@ public sealed class EventEditorViewModel : ObservableObject
             if (_title.Length > TitleMaxLength) return $"タイトルは{TitleMaxLength}文字以内にしてください。";
 
             if (_note is { Length: > 0 } && _note.Length > NoteMaxLength)
-                return $"説明は{NoteMaxLength}文字以内にしてください。";
+                return $"詳細は{NoteMaxLength}文字以内にしてください。";
 
             if (!_isAllDay)
             {

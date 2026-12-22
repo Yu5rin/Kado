@@ -27,8 +27,8 @@
         （白上 5.94:1・OffDay 上 4.53:1）
     -->
     <Color x:Key="InkColor">#1C2029</Color>
-    <Color x:Key="Ink2Color">#585F6E</Color>
-    <Color x:Key="Ink3Color">#5D6473</Color>
+    <Color x:Key="Ink2Color">#454B59</Color>
+    <Color x:Key="Ink3Color">#545B6A</Color>
 
     <!-- アクセント（藍） -->
     <Color x:Key="AccentColor">#27528F</Color>
@@ -47,7 +47,7 @@
         DoneColor 自身は「済みを静かに沈める」ための中間トーンなので、
         アクセントとは明暗の向きが逆になることがある。ここだけ別トークンにする
     -->
-    <Color x:Key="OnDoneColor">#0F1720</Color>
+    <Color x:Key="OnDoneColor">#FFFFFF</Color>
 
     <!-- 日曜・祝日 / 土曜 -->
     <Color x:Key="SundayColor">#B03A34</Color>
@@ -62,7 +62,7 @@
         Sunken（前後の月）とも見分くよう Panel 比 1.31:1・Sunken 比 1.17:1 まで離す
     -->
     <Color x:Key="WorkingDayColor">#FFFFFF</Color>
-    <Color x:Key="OffDayColor">#DDE1E8</Color>
+    <Color x:Key="OffDayColor">#D6DAE3</Color>
 
     <!--
         マスを押したときと、マウスを載せたときの面。
@@ -83,7 +83,7 @@
     <Color x:Key="CategoryAmberColor">#925518</Color>
 
     <!-- 完了したタスクの文字色。取り消し線が「済み」を担うため、Ink3 と同値でよい -->
-    <Color x:Key="DoneColor">#5D6473</Color>
+    <Color x:Key="DoneColor">#545B6A</Color>
 
     <!-- マイルストーン（要件書 4.2）。面と文字は対にして使う -->
     <Color x:Key="MilestoneSpecFaceColor">#FAEDC4</Color>

@@ -67,6 +67,12 @@ public sealed class TimeBlockViewModel
     /// <summary>高さ。下の罫線と重ならないよう少し詰めてある。</summary>
     public double Height { get; }
 
+    /// <summary>重なる予定を横に並べるときの、左から何番目か（0 始まり）。</summary>
+    public int Lane { get; internal set; }
+
+    /// <summary>重なりのかたまりで横に並ぶ本数。重ならなければ 1。</summary>
+    public int LaneCount { get; internal set; } = 1;
+
     /// <summary>帯の色（<c>#rrggbb</c>）。所属カレンダーで決まる。null なら既定のアクセント色。</summary>
     public string? Color { get; }
 
@@ -91,8 +97,12 @@ public sealed class WeekDayColumnViewModel : ObservableObject
     internal WeekDayColumnViewModel(DateOnly date, DateOnly today, WorkingDayCalendar workingDays,
         string? holidayName, IReadOnlyList<ScheduledEvent> allDay, IReadOnlyList<ScheduledTask> tasks,
         IReadOnlyList<TimeBlockViewModel> blocks, ICalendarPalette palette,
-        IReadOnlyList<MilestoneViewModel>? milestones = null)
+        IReadOnlyList<MilestoneViewModel>? milestones = null,
+        IReadOnlyList<TimeBlockViewModel>? earlier = null,
+        IReadOnlyList<TimeBlockViewModel>? later = null)
     {
+        EarlierBlocks = earlier ?? [];
+        LaterBlocks = later ?? [];
         Date = date;
         IsToday = date == today;
         HolidayName = holidayName;
@@ -173,6 +183,18 @@ public sealed class WeekDayColumnViewModel : ObservableObject
 
     /// <summary>時間軸に置く、時刻付きの予定。</summary>
     public IReadOnlyList<TimeBlockViewModel> Blocks { get; }
+
+    /// <summary>表示時間帯より前にあって、時間軸に置けない予定。</summary>
+    public IReadOnlyList<TimeBlockViewModel> EarlierBlocks { get; }
+
+    /// <summary>表示時間帯より後ろにあって、時間軸に置けない予定。</summary>
+    public IReadOnlyList<TimeBlockViewModel> LaterBlocks { get; }
+
+    /// <summary>「時間外（前） 2件」。無ければ null。</summary>
+    public string? EarlierLabel => EarlierBlocks.Count > 0 ? $"時間外（前） {EarlierBlocks.Count}件" : null;
+
+    /// <summary>「時間外（後） 1件」。無ければ null。</summary>
+    public string? LaterLabel => LaterBlocks.Count > 0 ? $"時間外（後） {LaterBlocks.Count}件" : null;
 
     /// <summary>終日レーンに何か入っているか。</summary>
     public bool HasAllDayItems => AllDayEvents.Count > 0 || Tasks.Count > 0;

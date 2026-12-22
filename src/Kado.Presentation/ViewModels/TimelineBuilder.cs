@@ -107,24 +107,34 @@ public sealed class TimelineBuilder
             var tasks = tasksByDate.TryGetValue(date, out var t)
                 ? t.Where(x => _sources.IncludesTask(x.Source)).ToArray() : [];
 
+            var (blocks, earlier, later) = Layout(events);
+
             columns.Add(new WeekDayColumnViewModel(
                 date, today, _workspace.WorkingDays, _workspace.Holidays.NameOf(date),
                 // 終日はレーン、時刻付きは時間軸と、置き場所が違う。
                 // 日をまたぐ予定の中日（初日でも最終日でもない日）は、一日中なので終日レーンに置く
                 events.Where(x => x.Source.IsAllDay || IsMiddleDay(x)).ToArray(),
                 tasks,
-                Layout(events),
+                blocks,
                 _sources,
-                MilestoneRow.For(date, all, _sources)));
+                MilestoneRow.For(date, all, _sources),
+                earlier,
+                later));
         }
 
         return columns;
     }
 
-    /// <summary>時刻付きの予定を、時間軸の座標に置き換える。</summary>
-    private IReadOnlyList<TimeBlockViewModel> Layout(IReadOnlyList<ScheduledEvent> events)
+    /// <summary>
+    /// 時刻付きの予定を、時間軸の座標に置き換える。
+    /// <para>表示時間帯にまるごと入らないものは、前と後ろに分けて返す（件数を出して開けるようにする）。</para>
+    /// </summary>
+    private (IReadOnlyList<TimeBlockViewModel> Blocks, IReadOnlyList<TimeBlockViewModel> Earlier,
+        IReadOnlyList<TimeBlockViewModel> Later) Layout(IReadOnlyList<ScheduledEvent> events)
     {
         var result = new List<TimeBlockViewModel>();
+        var earlier = new List<TimeBlockViewModel>();
+        var later = new List<TimeBlockViewModel>();
 
         foreach (var scheduled in events)
         {
@@ -151,18 +161,70 @@ public sealed class TimelineBuilder
                 end = scheduled.Source.EndTime ?? start.AddMinutes(30);
             }
 
-            if (Place(start, end) is not { } placed) continue;
+            var placed = Place(start, end);
 
-            result.Add(new TimeBlockViewModel(
+            // 前の日から 0:00 ちょうどに終わる予定の、長さの無い端は数えない
+            if (placed is null && scheduled.IsContinuation && end == TimeOnly.MinValue) continue;
+
+            var block = new TimeBlockViewModel(
                 scheduled.Source.Id, scheduled.Source.Title, start, end,
-                placed.Top, placed.Height,
+                placed?.Top ?? 0, placed?.Height ?? 0,
                 _sources.ColorOf(scheduled.Source.CalendarId),
                 scheduled.Source.Location,
                 scheduled.Source,
-                scheduled.Date));
+                scheduled.Date);
+
+            if (placed is not null) result.Add(block);
+            else if (end <= DayStart) earlier.Add(block);
+            else later.Add(block);
         }
 
-        return result.OrderBy(b => b.Start).ToArray();
+        var ordered = result.OrderBy(b => b.Start).ThenByDescending(b => b.End).ToArray();
+        AssignLanes(ordered);
+
+        return (ordered, earlier.OrderBy(b => b.Start).ToArray(), later.OrderBy(b => b.Start).ToArray());
+    }
+
+    /// <summary>
+    /// 画面の上で重なる予定に、横に並べる位置（レーン）を割り振る。
+    /// <para>
+    /// 重なりで数珠つながりになるひとかたまりごとに、レーンの数をそろえる。時刻ではなく描く高さで
+    /// 判定する。短い予定は高さの下限があり、時刻が重なっていなくても画面では重なる。
+    /// </para>
+    /// </summary>
+    private static void AssignLanes(IReadOnlyList<TimeBlockViewModel> blocks)
+    {
+        var cluster = new List<TimeBlockViewModel>();
+        var laneBottoms = new List<double>();
+        var clusterBottom = 0d;
+
+        void Close()
+        {
+            foreach (var block in cluster) block.LaneCount = laneBottoms.Count;
+            cluster.Clear();
+            laneBottoms.Clear();
+        }
+
+        foreach (var block in blocks.OrderBy(b => b.Top).ThenByDescending(b => b.Height))
+        {
+            if (cluster.Count > 0 && block.Top >= clusterBottom) Close();
+
+            var lane = laneBottoms.FindIndex(bottom => bottom <= block.Top);
+            if (lane < 0)
+            {
+                lane = laneBottoms.Count;
+                laneBottoms.Add(0);
+            }
+
+            block.Lane = lane;
+            laneBottoms[lane] = block.Top + block.Height;
+            clusterBottom = cluster.Count == 0
+                ? block.Top + block.Height
+                : Math.Max(clusterBottom, block.Top + block.Height);
+            cluster.Add(block);
+        }
+
+        Close();
     }
 
     /// <summary>その日の終わり。<c>TimeOnly</c> は 24:00 を表せないので、最後の1分で持つ。</summary>

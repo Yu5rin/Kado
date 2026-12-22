@@ -44,6 +44,8 @@ public static class KeyFocusPolicy
         "Expander",
         "DatePicker",
         "Calendar",
+        // 右パネルの予定・タスクの行。矢印で行を移り、Enter で開き、Delete で消す
+        "FocusableRow",
     };
 
     /// <summary>文字を打ち込む部品か。</summary>

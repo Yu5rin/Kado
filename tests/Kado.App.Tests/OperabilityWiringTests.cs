@@ -253,7 +253,9 @@ public class OperabilityWiringTests
 
         // 待ちのタイマーをやめた。行の1回押しは何もしない
         Assert.DoesNotContain("DispatcherTimer", code, StringComparison.Ordinal);
-        Assert.DoesNotContain("ToggleTaskDoneCommand", code, StringComparison.Ordinal);
+        // コードから切り替えるのは、行を選んで Space を押したときの1か所だけ（クリックでは切り替えない）
+        Assert.Single(Regex.Matches(code, "ToggleTaskDoneCommand"));
+        Assert.Contains("Key.Space => row.Main.ToggleTaskDoneCommand", code, StringComparison.Ordinal);
         Assert.Contains("if (e.ClickCount < 2) return;", code, StringComparison.Ordinal);
 
         // ドラッグでの並べ替えはそのまま
@@ -406,7 +408,7 @@ public class OperabilityWiringTests
     {
         var xaml = WithoutComments(MainXaml);
 
-        var users = Regex.Matches(xaml, @"<Button[^>]*ToolTip=""メニュー""[^>]*ContextMenu=""\{StaticResource AppMenu\}""", RegexOptions.Singleline);
+        var users = Regex.Matches(xaml, @"<Button[^>]*ToolTip=""メニュー（[^""]*）""[^>]*ContextMenu=""\{StaticResource AppMenu\}""", RegexOptions.Singleline);
         Assert.Equal(2, users.Count);
 
         // 同じ並びをもう1か所に書いていない（「今すぐ同期」の項目が AppMenu の外に無い）
