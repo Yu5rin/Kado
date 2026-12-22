@@ -66,7 +66,7 @@
                         <DataTemplate>
                             <views:FocusableRow
                 Focusable="True" OpensMenuOnEnter="True" FocusVisualStyle="{StaticResource FocusRingStyle}" CornerRadius="3" Padding="5,0" Margin="0,0,4,0"
-                                    Cursor="Hand" ToolTip="ダブルクリックで編集 ・ 右クリックでメニュー"
+                                    Cursor="Hand"
                                     Tag="{Binding DataContext,
                                           RelativeSource={RelativeSource AncestorType=Window}}"
                                     ContextMenu="{StaticResource EventContextMenu}"
@@ -148,8 +148,7 @@
                                                   RelativeSource={RelativeSource AncestorType=Window}}"
                                             ContextMenu="{StaticResource TaskContextMenu}"
                                             MouseLeftButtonDown="OnAllDayTaskClicked"
-                                            MouseMove="OnAllDayDragging"
-                                            ToolTip="ダブルクリックで編集 ・ ドラッグで別の日へ移動">
+                                            MouseMove="OnAllDayDragging">
                                         <DockPanel>
                                             <!-- 印は右端に固定する（予定と同じ。題名と添え書きが縮んでも消えない） -->
                                             <views:EventMarks DataContext="{Binding Source, Converter={StaticResource TaskMarks}}" DockPanel.Dock="Right" Margin="4,0,0,0" MarkSize="11" />

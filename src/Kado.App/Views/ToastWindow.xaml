@@ -39,7 +39,7 @@
 
                 <DockPanel Margin="16,14,12,14">
                     <!-- 閉じる。読み終わるのを待たずに消せるように（24x24） -->
-                    <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,-4,0,0"
+                    <Button AutomationProperties.Name="閉じる" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,-4,0,0"
                             Style="{DynamicResource SmallIconButtonStyle}"
                             ToolTip="閉じる" Click="OnCloseClicked">
                         <Path Data="{DynamicResource IconClose}" Stretch="Uniform" Width="14" Height="14"

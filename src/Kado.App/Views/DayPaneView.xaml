@@ -282,7 +282,7 @@
                             Visibility="{Binding ShowsDayNav,
                                          RelativeSource={RelativeSource AncestorType={x:Type views:DayPaneView}},
                                          Converter={StaticResource BoolToVisibility}}">
-                    <Button Style="{StaticResource IconButtonStyle}" ToolTip="前の日"
+                    <Button AutomationProperties.Name="前の日" Style="{StaticResource IconButtonStyle}" ToolTip="前の日"
                             Command="{Binding DataContext.PreviousCommand,
                                       RelativeSource={RelativeSource AncestorType={x:Type views:DayPaneView}}}">
                         <Path Data="{StaticResource IconChevronLeft}" Stretch="Uniform"
@@ -292,7 +292,7 @@
                               StrokeThickness="1.7"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Button>
-                    <Button Style="{StaticResource IconButtonStyle}" ToolTip="次の日"
+                    <Button AutomationProperties.Name="次の日" Style="{StaticResource IconButtonStyle}" ToolTip="次の日"
                             Command="{Binding DataContext.NextCommand,
                                       RelativeSource={RelativeSource AncestorType={x:Type views:DayPaneView}}}">
                         <Path Data="{StaticResource IconChevronRight}" Stretch="Uniform"

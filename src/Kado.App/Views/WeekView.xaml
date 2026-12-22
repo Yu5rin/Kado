@@ -40,7 +40,6 @@
                 AutomationProperties.Name="{Binding Title, Mode=OneWay}" x:Name="Box" CornerRadius="3" Padding="5,1" Margin="0,0,0,2" Cursor="SizeAll"
                     Background="{DynamicResource AccentSoftBrush}"
                     BorderThickness="1" BorderBrush="{DynamicResource AccentBrush}"
-                    ToolTip="ダブルクリックで編集 ・ 時間帯へドラッグすると作業時間を確保します"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
                     ContextMenu="{StaticResource TaskContextMenu}"
                     MouseLeftButtonDown="OnAllDayTaskClicked"
@@ -146,7 +145,7 @@
                             <DataTemplate>
                                 <views:FocusableRow
                 Focusable="True" OpensMenuOnEnter="True" FocusVisualStyle="{StaticResource FocusRingStyle}" CornerRadius="3" Padding="5,0" Margin="0,0,0,1"
-                                        Cursor="Hand" ToolTip="ダブルクリックで編集 ・ 右クリックでメニュー"
+                                        Cursor="Hand"
                                         Tag="{Binding DataContext,
                                               RelativeSource={RelativeSource AncestorType=Window}}"
                                         ContextMenu="{StaticResource EventContextMenu}"

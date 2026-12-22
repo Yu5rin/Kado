@@ -347,7 +347,7 @@
                               VerticalScrollBarVisibility="Disabled" Focusable="False">
                 <DockPanel LastChildFill="False">
 
-                <Button DockPanel.Dock="Left" Style="{StaticResource IconButtonStyle}"
+                <Button AutomationProperties.Name="左パネルの表示切替" DockPanel.Dock="Left" Style="{StaticResource IconButtonStyle}"
                         Command="{Binding ToggleSidePanelCommand}" ToolTip="左パネルの表示切替">
                     <Path Data="{StaticResource IconSidePanel}" Stretch="Uniform" Width="16" Height="16"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -393,7 +393,7 @@
                         Style="{StaticResource GhostButtonStyle}" Command="{Binding TodayCommand}"
                         ToolTip="今日へ戻る（T）"
                         Visibility="{Binding UsesCompactTodayButton, Converter={StaticResource InverseBoolToVisibility}}" />
-                <Button DockPanel.Dock="Left" Style="{StaticResource IconButtonStyle}" Margin="8,0,0,0"
+                <Button AutomationProperties.Name="今日へ戻る" DockPanel.Dock="Left" Style="{StaticResource IconButtonStyle}" Margin="8,0,0,0"
                         Command="{Binding TodayCommand}" ToolTip="今日へ戻る（T）"
                         Visibility="{Binding UsesCompactTodayButton, Converter={StaticResource BoolToVisibility}}">
                     <!-- カレンダーの形。Icons.xaml の IconToday に集約した（項目6） -->
@@ -511,7 +511,7 @@
                     重複整理・バックアップ・更新確認・Google の接続／切断・上級者向けの
                     クライアント設定）は設定画面（⚙→設定…）へ移してある
                 -->
-                <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
+                <Button AutomationProperties.Name="メニュー" DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
                         ToolTip="メニュー（設定・実働日の取り込みなど）" Click="OnSettingsClicked"
                         ContextMenu="{StaticResource AppMenu}"
                         Visibility="{Binding UsesOverflowMenu, Converter={StaticResource InverseBoolToVisibility}}">
@@ -529,7 +529,7 @@
                     置く。⚙ が畳まれて消えたぶんの場所へ、ここが代わりに収まる形に
                     する（項目2・6）
                 -->
-                <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
+                <Button AutomationProperties.Name="メニュー" DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
                         Margin="0,0,2,0" ToolTip="メニュー（設定・実働日の取り込みなど）" Click="OnOverflowClicked"
                         ContextMenu="{StaticResource AppMenu}"
                         Visibility="{Binding UsesOverflowMenu, Converter={StaticResource BoolToVisibility}}">
@@ -550,7 +550,7 @@
                     （IconChevronDown、8px・線幅1.3）。そのぶんボタンは横に伸びるので、
                     Width を IconButtonStyle の既定28pxから40pxへ上げる
                 -->
-                <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
+                <Button AutomationProperties.Name="パネルと寄せる辺" DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
                         Width="40" Margin="0,0,2,0" ToolTip="パネルと寄せる辺" Click="OnPanesClicked"
                         Visibility="{Binding UsesOverflowMenu, Converter={StaticResource InverseBoolToVisibility}}">
                     <Button.ContextMenu>
@@ -798,7 +798,7 @@
                     Popup にすると本体の配置を動かさずに重ねられる
                 -->
                 <!-- 畳んでいるあいだの虫めがね。押すと入力欄が開く -->
-                <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
+                <Button AutomationProperties.Name="予定とタスクを検索" DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}"
                         Margin="0,0,6,0" Command="{Binding OpenSearchCommand}"
                         Click="OnCompactSearchClicked"
                         ToolTip="予定とタスクを検索"
@@ -940,7 +940,7 @@
                                     DataContext="{Binding MiniCalendar}">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,6">
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallIconButtonStyle}"
+                                        <Button AutomationProperties.Name="次の月" DockPanel.Dock="Right" Style="{StaticResource SmallIconButtonStyle}"
                                                 Command="{Binding DataContext.MiniNextCommand,
                                                           RelativeSource={RelativeSource AncestorType=Window}}"
                                                 ToolTip="次の月">
@@ -949,7 +949,7 @@
                                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                                         </Button>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallIconButtonStyle}"
+                                        <Button AutomationProperties.Name="前の月" DockPanel.Dock="Right" Style="{StaticResource SmallIconButtonStyle}"
                                                 Command="{Binding DataContext.MiniPreviousCommand,
                                                           RelativeSource={RelativeSource AncestorType=Window}}"
                                                 ToolTip="前の月">
@@ -999,7 +999,7 @@
                                     Visibility="{Binding SourceLists.Calendars, Converter={StaticResource NullToVisibility}}">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,7">
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallIconButtonStyle}"
+                                        <Button AutomationProperties.Name="カレンダーを追加" DockPanel.Dock="Right" Style="{StaticResource SmallIconButtonStyle}"
                                                 Command="{Binding AddCalendarCommand}"
                                                 ToolTip="カレンダーを追加">
                                             <Path Data="{StaticResource IconPlus}" Stretch="Uniform"
@@ -1039,7 +1039,7 @@
                                     Visibility="{Binding SourceLists.TaskLists, Converter={StaticResource NullToVisibility}}">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,7">
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallIconButtonStyle}"
+                                        <Button AutomationProperties.Name="タスクリストを追加" DockPanel.Dock="Right" Style="{StaticResource SmallIconButtonStyle}"
                                                 Command="{Binding AddTaskListCommand}"
                                                 ToolTip="タスクリストを追加">
                                             <Path Data="{StaticResource IconPlus}" Stretch="Uniform"

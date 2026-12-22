@@ -55,7 +55,7 @@
                         実働日計算（項目10）。「＋予定／＋タスク」は、予定・タスクそれぞれの
                         節の見出しのすぐ下（一覧の上）に行として置いてある（項目1）
                     -->
-                    <Button Style="{StaticResource SmallIconButtonStyle}" Margin="0,0,6,0"
+                    <Button AutomationProperties.Name="実働日計算を開く" Style="{StaticResource SmallIconButtonStyle}" Margin="0,0,6,0"
                             Command="{Binding OpenWorkingDayCalculatorCommand}"
                             ToolTip="実働日計算を開く（Ctrl＋K）">
                         <Path Data="{StaticResource IconCalc}" Stretch="Uniform"
@@ -67,7 +67,7 @@
                     </Button>
 
                     <!-- アイコンの粒度を12px@1.5に揃える（項目11） -->
-                    <Button Style="{StaticResource SmallIconButtonStyle}" ToolTip="前の月"
+                    <Button AutomationProperties.Name="前の月" Style="{StaticResource SmallIconButtonStyle}" ToolTip="前の月"
                             Command="{Binding PaneMonthPreviousCommand}">
                         <Path Data="{StaticResource IconChevronLeft}" Stretch="Uniform"
                               Width="14" Height="14"
@@ -76,7 +76,7 @@
                               StrokeThickness="1.5"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Button>
-                    <Button Style="{StaticResource SmallIconButtonStyle}" ToolTip="次の月"
+                    <Button AutomationProperties.Name="次の月" Style="{StaticResource SmallIconButtonStyle}" ToolTip="次の月"
                             Command="{Binding PaneMonthNextCommand}">
                         <Path Data="{StaticResource IconChevronRight}" Stretch="Uniform"
                               Width="14" Height="14"
