@@ -94,7 +94,7 @@ public partial class TaskEditorWindow : Window
     /// 行を押すとその場所を開く。見つからない・開けないときは、画面の下に理由が出る。
     /// <para>async void から例外が漏れるとアプリごと終わるので、ここが最後の砦（docs/README.md）。</para>
     /// </summary>
-    private async void OnOpenAttachmentClick(object sender, MouseButtonEventArgs e)
+    private async void OnOpenAttachmentClick(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: TaskAttachment attachment }) return;
 

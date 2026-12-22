@@ -382,7 +382,7 @@
                 <DataTrigger Binding="{Binding IsToday}" Value="True">
                     <Setter TargetName="DayNumberFace" Property="Background"
                             Value="{DynamicResource AccentBrush}" />
-                    <Setter TargetName="DayNumber" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="DayNumber" Property="FontWeight" Value="SemiBold" />
                     <Setter TargetName="DayNumber" Property="Foreground"
                             Value="{DynamicResource OnAccentBrush}" />
                 </DataTrigger>
@@ -514,7 +514,7 @@
                     今日。詰めた形の数字は丸めるだけの余地が無いので、太字とアクセント色で示す
                 -->
                 <DataTrigger Binding="{Binding IsToday}" Value="True">
-                    <Setter TargetName="CompactNumber" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="CompactNumber" Property="FontWeight" Value="SemiBold" />
                     <Setter TargetName="CompactNumber" Property="Foreground"
                             Value="{DynamicResource AccentBrush}" />
                 </DataTrigger>
@@ -584,7 +584,7 @@
             空の一文（IsEmpty）と同じ、中央に重ねる形にする
         -->
         <TextBlock Style="{StaticResource BodyTextStyle}"
-                   Text="ダブルクリックで予定を追加 ／ メニュー（右上の歯車）→「Excel から実働日を取り込む…」で会社の暦を取り込む"
+                   Text="ダブルクリックで予定を追加 ／ メニュー（右上の歯車か「…」）→「Excel から実働日を取り込む…」で会社の暦を取り込む"
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    TextAlignment="Center" TextWrapping="Wrap" MaxWidth="320"
                    Foreground="{DynamicResource Ink3Brush}"

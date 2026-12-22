@@ -349,7 +349,7 @@
 
                 <Button DockPanel.Dock="Left" Style="{StaticResource IconButtonStyle}"
                         Command="{Binding ToggleSidePanelCommand}" ToolTip="左パネルの表示切替">
-                    <Path Data="{StaticResource IconMenu}" Stretch="Uniform" Width="16" Height="16"
+                    <Path Data="{StaticResource IconSidePanel}" Stretch="Uniform" Width="16" Height="16"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                           StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 </Button>
@@ -691,6 +691,12 @@
                     </StackPanel>
                 </Border>
 
+                <!-- 走っている間だけ出す中止。同じボタンに重ねると、押し直しで止めてしまう -->
+                <Button DockPanel.Dock="Right" Content="中止" Margin="0,0,6,0" MinWidth="0" Padding="7,0"
+                        Style="{StaticResource GhostButtonStyle}" Command="{Binding Sync.CancelSyncCommand}"
+                        ToolTip="同期を中止します"
+                        Visibility="{Binding Sync.IsBusy, Converter={StaticResource BoolToVisibility}}" />
+
                 <!--
                     押すと同期する。繋いでいなければ押せない（⚙から接続する）。
                     丸印の色で状態を出す。文字は状態だけを出し、操作の結果は混ぜない。
@@ -721,11 +727,6 @@
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SyncStatusButtonStyle}">
                             <Setter Property="Command" Value="{Binding SyncButtonCommand}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Sync.IsBusy}" Value="True">
-                                    <Setter Property="Command" Value="{Binding Sync.CancelSyncCommand}" />
-                                </DataTrigger>
-                            </Style.Triggers>
                         </Style>
                     </Button.Style>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -767,11 +768,6 @@
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
                             <Setter Property="Command" Value="{Binding SyncButtonCommand}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Sync.IsBusy}" Value="True">
-                                    <Setter Property="Command" Value="{Binding Sync.CancelSyncCommand}" />
-                                </DataTrigger>
-                            </Style.Triggers>
                         </Style>
                     </Button.Style>
                     <Grid Width="10" Height="10">
@@ -892,7 +888,7 @@
         </Border>
 
         <!-- 本体（.body） -->
-        <Grid x:Name="WindowLayout">
+        <Grid x:Name="WindowLayout" SizeChanged="OnWindowLayoutSizeChanged">
             <!--
                 3つのパネルを横に並べる。左・中央・右（旧版の「スリムパネル」は
                 右パネルへ統合済み）。
@@ -1295,7 +1291,7 @@
                         <TextBlock Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center"
                                    HorizontalAlignment="Left" Margin="0,0,8,0"
                                    TextWrapping="Wrap" MaxWidth="360"
-                                   Text="予定はマスをダブルクリックで追加できます&#10;Google と同期するには メニュー（右上の歯車）→ 設定… → Google" />
+                                   Text="予定はマスをダブルクリックで追加できます&#10;Google と同期するには メニュー（右上の歯車）→ 設定… → Google&#10;会社の暦は同じメニューの「Excel から実働日を取り込む…」（狭いときは「…」の中）" />
                     </DockPanel>
                 </Grid>
             </Border>

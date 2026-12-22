@@ -42,7 +42,8 @@
             （docs/README.md 項目10）ので、パネルの状態に関わらず常に出ている。
             ここにも置くと同じものが2か所に出ることになる
         -->
-        <Border DockPanel.Dock="Top" Padding="12,8"
+        <views:FocusableRow Focusable="True" FocusVisualStyle="{StaticResource FocusRingStyle}"
+                KeyDown="OnMonthHeaderKeyDown" AutomationProperties.Name="月カレンダーの開閉" DockPanel.Dock="Top" Padding="12,8"
                 Background="{DynamicResource PanelBrush}"
                 BorderThickness="0,0,0,1" BorderBrush="{DynamicResource LineBrush}"
                 Cursor="Hand" MouseLeftButtonDown="OnMonthHeaderClicked"
@@ -110,7 +111,7 @@
                     </TextBlock>
                 </StackPanel>
             </DockPanel>
-        </Border>
+        </views:FocusableRow>
 
         <Grid>
             <Grid.RowDefinitions>

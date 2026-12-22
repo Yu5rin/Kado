@@ -279,13 +279,14 @@ public class OperabilityWiringTests
     // ------------------------------------------------------------------
 
     [Fact]
-    public void 同期のボタンは未接続なら設定を開く命令に結ばれ_走っているあいだは中止になる()
+    public void 同期のボタンは未接続なら設定を開く命令に結ばれ_中止は別のボタンにする()
     {
         var xaml = WithoutComments(MainXaml);
 
         // 既定は SyncButtonCommand。Sync.SyncNowCommand を直には結ばない
         Assert.Equal(2, Regex.Matches(xaml, @"<Setter Property=""Command"" Value=""\{Binding SyncButtonCommand\}"" />").Count);
-        Assert.Equal(2, Regex.Matches(xaml, @"<Setter Property=""Command"" Value=""\{Binding Sync\.CancelSyncCommand\}"" />").Count);
+        // 走っている間の中止は別のボタン。同じボタンに重ねると、押し直しで止めてしまう
+        Assert.Matches(@"Content=""中止""[^>]*Command=""\{Binding Sync\.CancelSyncCommand\}""", xaml);
         Assert.DoesNotMatch(@"<Setter Property=""Command"" Value=""\{Binding Sync\.SyncNowCommand\}"" />", xaml);
     }
 

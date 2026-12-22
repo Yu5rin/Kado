@@ -73,7 +73,8 @@ unknown」で作れず、続く push も「src refspec … does not match any」
 **更新の窓は本文を読んでいる**（`ReleaseFeed.Parse` が `body` を `ReleaseNotes` に入れ、
 `UpdateWindow` がそのまま出す）。条件は次のとおり。
 
-- 本文は Markdown として解釈されず、文字のまま出る。見出しの `##` や表の `|` もそのまま見える
+- 本文は Markdown として解釈されない。見出しや強調の記号、表の行、「## ダウンロード」の節は
+  落として出す（`ReleaseNotesText.Plain`）
 - SHA256 の照合は本文を見ない。GitHub が添付ファイルごとに持つ `digest` を読む
   （`ReleaseFeed.ReadSha256`）。だから本文の表は人が確かめるためのもので、形を変えても更新は壊れない
 - 更新が落とすのは添付のうち最初の `.exe`。表の並びではなく添付の並びで決まる

@@ -358,7 +358,7 @@
                                     <DataTrigger Binding="{Binding IsToday}" Value="True">
                                         <Setter TargetName="Cell" Property="Background"
                                                 Value="{DynamicResource AccentSoftBrush}" />
-                                        <Setter TargetName="Number" Property="FontWeight" Value="Bold" />
+                                        <Setter TargetName="Number" Property="FontWeight" Value="SemiBold" />
                                         <Setter TargetName="Number" Property="Foreground"
                                                 Value="{DynamicResource AccentBrush}" />
                                     </DataTrigger>

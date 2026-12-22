@@ -366,6 +366,29 @@ public partial class MainWindow : Window, ISlideRevealHost
         SideSplitter.Visibility = Between(
             vm.IsSidePanelOpen, vm.IsMainViewOpen || vm.IsDetailPaneOpen);
         DetailSplitter.Visibility = Between(vm.IsDetailPaneOpen, vm.IsMainViewOpen);
+
+        WarnIfClipped();
+    }
+
+    private bool _panesClipped;
+
+    private void OnWindowLayoutSizeChanged(object sender, SizeChangedEventArgs e) => WarnIfClipped();
+
+    /// <summary>
+    /// 開いているパネルが幅に入りきらなくなったら知らせる。勝手には畳まない
+    /// （どれを残すかは使う人が決める）。
+    /// </summary>
+    private void WarnIfClipped()
+    {
+        if (ViewModel is not { } vm || WindowLayout.ActualWidth <= 0) return;
+
+        var needed = (vm.IsSidePanelOpen ? MainViewModel.MinSidePanelWidth : 0)
+            + (vm.IsMainViewOpen ? MainViewModel.MinMainViewWidth : 0)
+            + (vm.IsDetailPaneOpen ? MainViewModel.MinDetailPaneWidth : 0);
+        var clipped = needed > WindowLayout.ActualWidth + 1;
+
+        if (clipped && !_panesClipped) vm.AnnounceStatus("幅が狭く、一部が隠れています。上の「パネル」のボタンで閉じられます");
+        _panesClipped = clipped;
     }
 
     /// <summary>列を、開いているか・残りを受け取るかに合わせて整える。</summary>

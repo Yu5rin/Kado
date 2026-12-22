@@ -118,7 +118,6 @@
         <!-- 1行。日付を左、中身を右に置く -->
         <DataTemplate x:Key="AgendaRowTemplate">
             <Border x:Name="Row" Padding="12,8" Margin="0,0,0,1" Cursor="Hand"
-                    ToolTip="クリックで選択 ・ ダブルクリックで予定を追加 ・ 右クリックでメニュー"
                     Background="{DynamicResource PanelBrush}"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
                     ContextMenu="{StaticResource DayContextMenu}"
@@ -180,7 +179,7 @@
                     <Setter TargetName="Row" Property="Padding" Value="9,8,12,8" />
                     <Setter TargetName="DateText" Property="Foreground"
                             Value="{DynamicResource AccentBrush}" />
-                    <Setter TargetName="DateText" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="DateText" Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
 
                 <!--

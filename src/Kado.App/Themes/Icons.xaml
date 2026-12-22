@@ -9,6 +9,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <PathGeometry x:Key="IconSidePanel" Figures="M4 5h16v14H4zM10 5v14" />
     <PathGeometry x:Key="IconMenu" Figures="M4 6h16M4 12h16M4 18h16" />
     <PathGeometry x:Key="IconChevronLeft" Figures="M15 5l-7 7 7 7" />
     <PathGeometry x:Key="IconChevronRight" Figures="M9 5l7 7-7 7" />

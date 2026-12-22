@@ -44,7 +44,7 @@
                      利用者に伝わっていなかったので、ここで案内する -->
                 <TextBlock Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0"
                            Foreground="{DynamicResource Ink3Brush}"
-                           Text="カレンダーの日をクリック＝から、Shift＋クリック＝まで" />
+                           Text="月・週・年・一覧の日をクリック＝から、Shift＋クリック＝まで" />
             </StackPanel>
         </Border>
 

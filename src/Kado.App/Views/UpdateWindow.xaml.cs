@@ -1,3 +1,4 @@
+using Kado.Presentation.Infrastructure;
 using System.Diagnostics;
 using System.Windows;
 using Kado.App.Update;
@@ -51,7 +52,7 @@ public partial class UpdateWindow : Window
         else
         {
             NotesText.Text = info.ReleaseNotes is { Length: > 0 } notes
-                ? notes
+                ? ReleaseNotesText.Plain(notes)
                 : "（何が変わったかの記載はありません）";
         }
 

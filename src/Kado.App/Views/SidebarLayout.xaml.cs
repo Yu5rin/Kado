@@ -71,6 +71,17 @@ public partial class SidebarLayout : UserControl
     /// 月カレンダーの折りたたみを切り替える（項目2）。
     /// <para>見出しの行そのものを押せるようにしてある（XAML の <c>MouseLeftButtonDown</c>）。</para>
     /// </summary>
+    private void OnMonthHeaderKeyDown(object sender, KeyEventArgs e)
+    {
+        // 中のボタンに焦点があるときの Enter は、そのボタンのもの
+        if (e.Key is not (Key.Enter or Key.Space) || !ReferenceEquals(e.OriginalSource, sender)) return;
+        if (DataContext is not MainViewModel vm) return;
+
+        vm.IsPaneCalendarCollapsed = !vm.IsPaneCalendarCollapsed;
+        ApplyCollapsedState();
+        e.Handled = true;
+    }
+
     private void OnMonthHeaderClicked(object sender, MouseButtonEventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;

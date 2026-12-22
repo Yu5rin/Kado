@@ -1,3 +1,4 @@
+using Kado.Presentation.Infrastructure;
 using System.Diagnostics;
 using System.Windows;
 using Kado.Presentation.Update;
@@ -25,7 +26,7 @@ public partial class UpdatedNoticeWindow : Window
 
         TitleText.Text = $"Kado を {applied.Tag} に更新しました";
 
-        NotesText.Text = applied.ReleaseNotes is { Length: > 0 } notes ? notes : NoNotesMessage;
+        NotesText.Text = applied.ReleaseNotes is { Length: > 0 } notes ? ReleaseNotesText.Plain(notes) : NoNotesMessage;
 
         _pageUrl = applied.ReleaseUrl is { Length: > 0 } url ? url : fallbackPageUrl;
 

@@ -549,6 +549,19 @@
                                    Text="バックアップは、データの保存先の backups フォルダにあります。" />
                     </StackPanel>
 
+                    <StackPanel Style="{StaticResource FieldGroupStyle}" Margin="0,0,0,18">
+                        <TextBlock Text="エラーの記録" Style="{StaticResource FieldLabelStyle}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="エラーの記録を開く" Style="{StaticResource GhostButtonStyle}"
+                                    Command="{Binding OpenCrashLogCommand}" />
+                            <Border Width="8" />
+                            <Button Content="エラーの記録を消す" Style="{StaticResource GhostButtonStyle}"
+                                    Command="{Binding ClearCrashLogCommand}" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource FieldNoteStyle}"
+                                   Text="予期しないエラーで終了したときの記録（crash.log）です。記録が無いときは押せません。" />
+                    </StackPanel>
+
                     <!--
                         押し間違えると困る操作を、ここから下にまとめて置く。
                         枠で区切り、見出しを赤系の色にして他と見分けやすくする
@@ -578,19 +591,6 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
-
-                    <StackPanel Style="{StaticResource FieldGroupStyle}" Margin="0,0,0,0">
-                        <TextBlock Text="エラーの記録" Style="{StaticResource FieldLabelStyle}" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="エラーの記録を開く" Style="{StaticResource GhostButtonStyle}"
-                                    Command="{Binding OpenCrashLogCommand}" />
-                            <Border Width="8" />
-                            <Button Content="エラーの記録を消す" Style="{StaticResource GhostButtonStyle}"
-                                    Command="{Binding ClearCrashLogCommand}" />
-                        </StackPanel>
-                        <TextBlock Style="{StaticResource FieldNoteStyle}"
-                                   Text="予期しないエラーで終了したときの記録（crash.log）です。記録が無いときは押せません。" />
-                    </StackPanel>
                 </StackPanel>
 
                 <!-- Kado について -->

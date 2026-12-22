@@ -317,7 +317,11 @@ public partial class AgendaView : UserControl
         if (Window.GetWindow(this)?.DataContext is not MainViewModel main) return;
 
         if (e.ClickCount == 2) main.AddEventOnCommand.Execute(row.Date);
-        else main.SelectDateCommand.Execute(row.Date);
+        else
+        {
+            main.SelectDateCommand.Execute(row.Date);
+            main.FeedWorkdayCalculator(row.Date, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        }
 
         e.Handled = true;
     }
