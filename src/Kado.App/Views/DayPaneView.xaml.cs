@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Threading;
 using System.Windows.Media;
 using Kado.Presentation.ViewModels;
 
@@ -172,8 +173,10 @@ public partial class DayPaneView : UserControl
 
         if (command is null || Keyboard.Modifiers != ModifierKeys.None || !command.CanExecute(row.Item)) return;
 
+        var restore = RememberRow((FocusableRow)sender);
         command.Execute(row.Item);
         e.Handled = true;
+        restore();
     }
 
     private void OnTaskRowKeyDown(object sender, KeyEventArgs e)
@@ -191,8 +194,48 @@ public partial class DayPaneView : UserControl
 
         if (command is null || Keyboard.Modifiers != ModifierKeys.None || !command.CanExecute(row.Item)) return;
 
+        var restore = RememberRow((FocusableRow)sender);
         command.Execute(row.Item);
         e.Handled = true;
+        restore();
+    }
+
+    /// <summary>
+    /// 開く・消す・済みにすると一覧が作り直され、選んでいた行が消えて焦点が外れる。
+    /// 作り直したあとで、同じ項目の行（消したときは同じ位置の行）へ戻す。
+    /// </summary>
+    private Action RememberRow(FocusableRow row)
+    {
+        var index = Rows(this).ToList().IndexOf(row);
+        var key = KeyOf(row.DataContext);
+
+        return () => Dispatcher.BeginInvoke(() =>
+        {
+            var rows = Rows(this).ToList();
+            if (rows.Count == 0) return;
+
+            var target = rows.FirstOrDefault(r => Equals(KeyOf(r.DataContext), key))
+                ?? rows[Math.Clamp(index, 0, rows.Count - 1)];
+            Keyboard.Focus(target);
+        }, DispatcherPriority.Input);
+    }
+
+    private static (Type?, string?) KeyOf(object? item) => item switch
+    {
+        DayEventViewModel ev => (typeof(DayEventViewModel), ev.Id),
+        TaskListItemViewModel task => (typeof(TaskListItemViewModel), task.Id),
+        _ => (null, null),
+    };
+
+    private static IEnumerable<FocusableRow> Rows(DependencyObject parent)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is FocusableRow { IsVisible: true } row) yield return row;
+
+            foreach (var inner in Rows(child)) yield return inner;
+        }
     }
 
     private (MainViewModel Main, T Item)? RowOf<T>(object sender) where T : class =>

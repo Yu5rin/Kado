@@ -187,8 +187,13 @@
 
         <!-- 表示時間帯より後ろの予定の件数 -->
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}">
-            <views:OutsideHoursButton Margin="59,0,3,0" Label="{Binding Day.LaterLabel, Mode=OneWay}"
-                                      Blocks="{Binding Day.LaterBlocks}" />
+            <DockPanel>
+                <Border DockPanel.Dock="Left" Width="56" />
+                <!-- 時間軸のスクロールバーぶん。空けないと終日欄と右端がずれる -->
+                <Border DockPanel.Dock="Right" Width="{DynamicResource ScrollBarThickness}" />
+                <views:OutsideHoursButton Margin="3,0" Label="{Binding Day.LaterLabel, Mode=OneWay}"
+                                          Blocks="{Binding Day.LaterBlocks}" />
+            </DockPanel>
         </Border>
 
         <!-- 時間軸 -->
