@@ -544,6 +544,9 @@ Google に新規として作られる。同じ完了をもう一度受け取っ�
   直後に `ThemeResources.Invalidate()` を呼び、そのあとでバインドを結び直す。この順を変えると前の配色が残る
 - **幅をつまんでいるあいだは、`DockWidthChanged`（動かすたびに来る）で保存しない。** 保存は
   `DockWidthCommitted`（つまんでいないときの変更はその場で、つまんでいたなら離したときに1回）で受ける
+- **`StaticResource` は、置く側の画面のリソースを引けない。** `UserControl` で使うキーは、そのファイルか
+  配色の辞書に置く。`MainWindow` や他の画面にあるだけだと、起動時に「リソースが見つかりません」で落ちる
+  （1.3.4・1.3.5 が起動できなかった原因）。
 - **`StaticResource` は、定義より前には書けない。** 辞書の中で、後ろで定義するスタイルを `BasedOn` や
   `Style=` で引くと、ビルドは通るのに起動時（辞書の読み込み）で落ちる。後ろのものは `DynamicResource` で引くか、
   定義より後ろに置く。暗黙の `MenuItem`／`Separator` スタイルを `BasedOn="{StaticResource {x:Type MenuItem}}"` で

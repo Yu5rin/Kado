@@ -60,6 +60,41 @@ public class XamlResourceTests
     }
 
     [Fact]
+    public void StaticResourceは自分のファイルか配色の辞書にあるキーだけを引く()
+    {
+        // StaticResource は読み込むときに引くので、この画面を置く側（親の画面）の
+        // リソースは見えない。ほかの画面にキーがあるだけでは起動時に落ちる（1.3.4・1.3.5）
+        var shared = XamlFiles()
+            .Where(f => Relative(f) == "App.xaml" || Relative(f).StartsWith("Themes/", StringComparison.Ordinal))
+            .SelectMany(Keys)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var missing = XamlFiles()
+            .SelectMany(file =>
+            {
+                var own = Keys(file).ToHashSet(StringComparer.Ordinal);
+
+                // コードの Resources.Add で足すキーも、その画面のもの
+                if (File.Exists(file + ".cs"))
+                {
+                    own.UnionWith(Regex.Matches(File.ReadAllText(file + ".cs"), @"Resources\.Add\(""([^""]+)""")
+                        .Select(m => m.Groups[1].Value));
+                }
+
+                return Regex.Matches(File.ReadAllText(file), """\{StaticResource\s+([\w.]+)\}""")
+                    .Select(m => m.Groups[1].Value)
+                    .Where(key => !own.Contains(key) && !shared.Contains(key))
+                    .Select(key => $"{Relative(file)}: {key}");
+            })
+            .ToArray();
+
+        Assert.Empty(missing);
+    }
+
+    private static IEnumerable<string> Keys(string file) =>
+        Regex.Matches(File.ReadAllText(file), KeyPattern).Select(m => m.Groups[2].Value);
+
+    [Fact]
     public void リソースの型は渡し先のプロパティに合っている()
     {
         var defined = Definitions();
