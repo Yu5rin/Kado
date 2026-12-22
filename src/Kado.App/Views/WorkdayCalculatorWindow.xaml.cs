@@ -19,6 +19,9 @@ public partial class WorkdayCalculatorWindow : Window
         InitializeComponent();
         DataContext = calculator;
 
+        calculator.ConfirmRemoval = (title, message) =>
+            ConfirmWindow.Ask(this, title, message, "削除する", "キャンセル");
+
         // ViewModel はクリップボードを知らない（WPF に依存しないため）。文字列を
         // 受け取ってこちらで貼るだけにする
         calculator.CopyText = text =>

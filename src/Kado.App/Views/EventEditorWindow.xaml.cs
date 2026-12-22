@@ -196,8 +196,10 @@ public partial class EventEditorWindow : Window
     }
 
     /// <summary>行を押すと既定のブラウザで開く。https の添付だけ（EventEditorViewModel.IsSafeToOpen）。</summary>
-    private void OnOpenAttachmentClick(object sender, MouseButtonEventArgs e)
+    private void OnOpenAttachmentClick(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: EventAttachment attachment }) _editor.OpenAttachment(attachment);
     }
+
+    private void OnOpenUrlClick(object sender, RoutedEventArgs e) => _editor.OpenUrl();
 }

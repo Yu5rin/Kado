@@ -748,6 +748,22 @@ public sealed class EventEditorViewModel : ObservableObject
         if (!result.Opened) AttachmentError = result.Message;
     }
 
+    private string? _urlError;
+
+    /// <summary>URL を開けなかった理由。開けたら null。</summary>
+    public string? UrlError
+    {
+        get => _urlError;
+        private set => Set(ref _urlError, value);
+    }
+
+    /// <summary>URL 欄の中身を既定のブラウザで開く。http と https だけ（<see cref="LinkLauncher"/>）。</summary>
+    public void OpenUrl()
+    {
+        var result = _links.OpenWeb(Url);
+        UrlError = result.Opened ? null : result.Message;
+    }
+
     /// <summary>
     /// 関連する URL。Google Calendar の <c>source.url</c>。
     /// <para>資料や図面の置き場所。説明欄に書くと本文と混ざって拾いにくい。</para>

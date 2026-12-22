@@ -1452,11 +1452,26 @@ public sealed partial class MainViewModel : ObservableObject, IStatusSource
     /// <summary>知らせを×で消す。失敗の知らせは自動では消えないので、ここで閉じる。</summary>
     public RelayCommand DismissStatusCommand { get; private set; } = null!;
 
+    private IUndoableEdit? _statusEdit;
+    private long _seenPushed;
+
+    /// <summary>知らせの横に「元に戻す」を出すか。出すのは、その知らせの操作がいまも直前のときだけ。</summary>
+    public bool ShowsStatusUndo => _statusEdit is not null && ReferenceEquals(_workspace.Undo.Latest, _statusEdit);
+
     private void SetStatus(string? message, StatusKind kind)
     {
         // 種類を先に入れる。画面は StatusMessage の変更を見て、そのとき種類を読む
         var kindChanged = _statusKind != kind;
         _statusKind = kind;
+
+        // この知らせが「取り消せる操作」のものかを覚える。前の知らせから履歴が増えていなければ、
+        // 「元に戻す」は出さない（無関係な過去の操作が戻ってしまう）
+        var pushed = _workspace.Undo.Pushed;
+        _statusEdit = message is not null && kind == StatusKind.Success && pushed != _seenPushed
+            ? _workspace.Undo.Latest
+            : null;
+        if (message is not null) _seenPushed = pushed;
+        Raise(nameof(ShowsStatusUndo));
 
         var messageChanged = Set(ref _statusMessage, message, nameof(StatusMessage));
 
@@ -4435,7 +4450,7 @@ public sealed partial class MainViewModel : ObservableObject, IStatusSource
 
     private void RaiseUndoState()
     {
-        Raise(nameof(CanUndo), nameof(CanRedo), nameof(UndoLabel), nameof(RedoLabel));
+        Raise(nameof(CanUndo), nameof(CanRedo), nameof(UndoLabel), nameof(RedoLabel), nameof(ShowsStatusUndo));
         UndoCommand.RaiseCanExecuteChanged();
         RedoCommand.RaiseCanExecuteChanged();
     }

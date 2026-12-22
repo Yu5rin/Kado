@@ -370,6 +370,9 @@ public sealed class WorkdayCalculatorViewModel : ObservableObject
     /// </summary>
     public Action<string>? CopyText { get; set; }
 
+    /// <summary>消す前に尋ねる（見出し、本文）。画面側が差し込む。無ければ尋ねない。</summary>
+    public Func<string, string, bool>? ConfirmRemoval { get; set; }
+
     public RelayCommand AddPlanCommand { get; }
     public RelayCommand RemovePlanCommand { get; }
     public RelayCommand AddStepCommand { get; }
@@ -396,6 +399,10 @@ public sealed class WorkdayCalculatorViewModel : ObservableObject
     {
         if (SelectedPlan is not { } plan) return;
 
+        if (ConfirmRemoval?.Invoke(
+                "このセットを削除しますか？",
+                $"「{plan.Name}」と節目 {plan.Steps.Count} 件を削除します。元に戻せません。") == false) return;
+
         UnhookPlan(plan);
         Plans.Remove(plan);
         Persist();
@@ -417,6 +424,10 @@ public sealed class WorkdayCalculatorViewModel : ObservableObject
     private void RemoveStep(WorkdayStepEditRow? step)
     {
         if (step is null) return;
+
+        if (ConfirmRemoval?.Invoke(
+                "この節目を削除しますか？",
+                $"「{step.Name}」を削除します。元に戻せません。") == false) return;
 
         SelectedPlan?.Steps.Remove(step);
     }

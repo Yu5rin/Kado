@@ -118,6 +118,9 @@ public partial class YearView : UserControl
     {
         if (e.Delta == 0) return;
 
+        // 上下に送れる中身の上では、そちらに譲る
+        if (WheelScroll.InsideScrollable(e.OriginalSource, this)) return;
+
         // Ctrl はビューの切り替えに使う。ここでは受けない
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) return;
 

@@ -265,6 +265,9 @@ public partial class MonthView : UserControl
     {
         if (e.Delta == 0) return;
 
+        // 上下に送れる中身の上では、そちらに譲る
+        if (WheelScroll.InsideScrollable(e.OriginalSource, this)) return;
+
         // Ctrl はビューの切り替えに使う。いちばん外が受けるので、ここでは何もしない
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) return;
 

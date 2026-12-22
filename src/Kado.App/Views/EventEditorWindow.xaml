@@ -82,7 +82,11 @@
             欄が増えた・DPI が高い・画面が低いとき、保存ボタンが画面の外に出てしまうのを防ぐ
         -->
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="16,14" IsEnabled="{Binding IsEditable}">
+        <!--
+            読み取り専用でも、欄の文字は選んで写せて、URL と添付は開ける。
+            全体を無効にはせず、入力欄は読み取りだけ、選ぶ部品は個別に無効にする
+        -->
+        <StackPanel Margin="16,14">
             <!--
                 同期で「Google 上で見つからない」印が付いた予定にだけ出す。以後は Google へ送られない。
                 作り直すのは使う人が選んだときだけ（結び付きを外して新規として送る）
@@ -119,9 +123,10 @@
 
             <TextBlock Text="タイトル" Style="{StaticResource FieldLabelStyle}" />
             <TextBox x:Name="TitleBox" Style="{StaticResource FieldTextBoxStyle}" Margin="0,0,0,12"
+                     IsReadOnly="{Binding IsReadOnly}"
                      Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10" IsEnabled="{Binding IsEditable}">
                 <CheckBox Content="終日" IsChecked="{Binding IsAllDay}" IsEnabled="{Binding CanChangeSchedule}" />
             </StackPanel>
 
@@ -130,7 +135,7 @@
                 チェックを入れてから終了日を出す作りだと、ひと手間多い。
                 同じ日なら1日の予定、後ろの日にすればまたがる予定になる。
             -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12" IsEnabled="{Binding IsEditable}">
                 <StackPanel Margin="0,0,8,0">
                     <TextBlock Text="開始日" Style="{StaticResource FieldLabelStyle}" />
                     <DatePicker Width="128" Style="{StaticResource FieldDatePickerStyle}"
@@ -148,7 +153,7 @@
             </StackPanel>
 
             <!-- 時刻。終日なら使わない -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,12"
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12" IsEnabled="{Binding IsEditable}"
                         Visibility="{Binding IsAllDay, Converter={StaticResource InverseBoolToVisibility}}">
                 <StackPanel Margin="0,0,10,0">
                     <TextBlock Text="開始" Style="{StaticResource FieldLabelStyle}" />
@@ -183,7 +188,7 @@
                 3つ横に並べるとカレンダー名が見切れる。2行に分け、
                 カレンダーは残り幅いっぱいに伸ばす（名前が長いことがある）
             -->
-            <Grid Margin="0,0,0,12">
+            <Grid Margin="0,0,0,12" IsEnabled="{Binding IsEditable}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="176" />
                     <ColumnDefinition Width="10" />
@@ -222,7 +227,7 @@
                        TextWrapping="Wrap" Margin="0,-6,0,12"
                        Visibility="{Binding ScheduleLockReason, Converter={StaticResource NullToVisibility}}" />
 
-            <StackPanel Margin="0,0,0,12">
+            <StackPanel Margin="0,0,0,12" IsEnabled="{Binding IsEditable}">
                 <TextBlock Text="通知" Style="{StaticResource FieldLabelStyle}" />
                 <!--
                     「カレンダーに従う（知らせない）」のように結果を添えるぶん長くなるので、
@@ -243,12 +248,20 @@
 
             <TextBlock Text="場所" Style="{StaticResource FieldLabelStyle}" />
             <TextBox Style="{StaticResource FieldTextBoxStyle}" Margin="0,0,0,12"
+                     IsReadOnly="{Binding IsReadOnly}"
                      Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}" />
 
             <!-- 資料や図面の置き場所。説明欄に書くと本文と混ざって拾いにくい -->
             <TextBlock Text="URL" Style="{StaticResource FieldLabelStyle}" />
             <TextBox Style="{StaticResource FieldTextBoxStyle}" Margin="0,0,0,12"
+                     IsReadOnly="{Binding IsReadOnly}"
                      Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Content="リンクを開く" Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Left"
+                    Margin="0,-8,0,12" Click="OnOpenUrlClick"
+                    Visibility="{Binding Url, Converter={StaticResource NullToVisibility}}" />
+            <TextBlock Text="{Binding UrlError}" Style="{StaticResource CaptionTextStyle}" Margin="0,-8,0,12"
+                       Foreground="{DynamicResource SundayBrush}" TextWrapping="Wrap"
+                       Visibility="{Binding UrlError, Converter={StaticResource NullToVisibility}}" />
 
             <!--
                 添付。Google 連携のカレンダーの予定だけ（このアプリだけのカレンダーやタスクには
@@ -268,14 +281,22 @@
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Content="外す" Margin="8,0,0,0" MinWidth="0"
                                             Style="{StaticResource GhostButtonStyle}"
-                                            Tag="{Binding}" Click="OnRemoveAttachmentClick" />
+                                            Tag="{Binding}" Click="OnRemoveAttachmentClick"
+                                            Visibility="{Binding DataContext.IsEditable,
+                                                RelativeSource={RelativeSource AncestorType=Window},
+                                                Converter={StaticResource BoolToVisibility}}" />
 
-                                    <StackPanel Tag="{Binding}" Cursor="Hand"
-                                                MouseLeftButtonUp="OnOpenAttachmentClick"
-                                                ToolTip="押すと既定のブラウザで開きます">
-                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding MimeType}" Style="{StaticResource CaptionTextStyle}" />
-                                    </StackPanel>
+                                    <!-- キーボードでも開けるようにボタンにする -->
+                                    <Button Tag="{Binding}" Click="OnOpenAttachmentClick"
+                                            Style="{StaticResource GhostButtonStyle}" MinWidth="0" Height="Auto"
+                                            Padding="0" HorizontalContentAlignment="Left"
+                                            ToolTip="押すと既定のブラウザで開きます"
+                                            AutomationProperties.Name="{Binding Title}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding MimeType}" Style="{StaticResource CaptionTextStyle}" />
+                                        </StackPanel>
+                                    </Button>
                                 </DockPanel>
                             </Border>
                         </DataTemplate>
@@ -284,6 +305,7 @@
 
                 <Button Content="ファイルを追加…" Style="{StaticResource GhostButtonStyle}"
                         HorizontalAlignment="Left" IsEnabled="{Binding CanAddAttachment}"
+                        Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}"
                         Click="OnAddAttachmentClick" />
 
                 <TextBlock Text="{Binding AttachmentError}" Style="{StaticResource CaptionTextStyle}"
@@ -297,6 +319,7 @@
 
             <TextBlock Text="詳細" Style="{StaticResource FieldLabelStyle}" />
             <TextBox Style="{StaticResource FieldNoteBoxStyle}"
+                     IsReadOnly="{Binding IsReadOnly}"
                      Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
         </StackPanel>
         </ScrollViewer>

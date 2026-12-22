@@ -27,6 +27,12 @@ public sealed class UndoStack
     /// <summary>次に元に戻す編集の説明。無ければ null。</summary>
     public string? UndoDescription => _done.Last?.Value.Description;
 
+    /// <summary>次に元に戻す編集そのもの。知らせがどの操作のものかを覚えるのに使う。</summary>
+    public IUndoableEdit? Latest => _done.Last?.Value;
+
+    /// <summary>これまでに積んだ編集の数。増えていれば、新しい操作があった。</summary>
+    public long Pushed { get; private set; }
+
     /// <summary>次にやり直す編集の説明。無ければ null。</summary>
     public string? RedoDescription => _undone.Count > 0 ? _undone.Peek().Description : null;
 
@@ -38,6 +44,7 @@ public sealed class UndoStack
         edit.Apply();
 
         _done.AddLast(edit);
+        Pushed++;
         // 新しい枝に進んだので、古い枝のやり直しは意味を失う
         _undone.Clear();
 

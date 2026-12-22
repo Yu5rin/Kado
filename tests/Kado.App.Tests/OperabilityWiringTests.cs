@@ -536,9 +536,9 @@ public class OperabilityWiringTests
     {
         var xaml = Read("Kado.App/Views/WorkdayCalculatorWindow.xaml");
 
-        Assert.Matches(@"Content=""▲""[^>]*ToolTip=""上へ""", xaml);
-        Assert.Matches(@"Content=""▼""[^>]*ToolTip=""下へ""", xaml);
-        Assert.Matches(@"Content=""×""[^>]*ToolTip=""この節目を削除""", xaml);
+        Assert.Matches(@"ToolTip=""上へ""[^>]*DataContext\.MoveStepUpCommand", xaml);
+        Assert.Matches(@"ToolTip=""下へ""[^>]*DataContext\.MoveStepDownCommand", xaml);
+        Assert.Matches(@"ToolTip=""この節目を削除""[^>]*DataContext\.RemoveStepCommand", xaml);
     }
 
     [Fact]

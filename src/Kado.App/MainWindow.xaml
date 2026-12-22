@@ -1233,17 +1233,9 @@
                                 Command="{Binding DismissStatusCommand}" ToolTip="閉じる"
                                 Visibility="{Binding IsStatusFailure, Converter={StaticResource BoolToVisibility}}" />
                         <Button DockPanel.Dock="Right" Content="元に戻す" Padding="8,2" MinWidth="0"
-                                Command="{Binding UndoCommand}">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
-                                    <Style.Triggers>
-                                        <Trigger Property="IsEnabled" Value="False">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
+                                Style="{StaticResource GhostButtonStyle}"
+                                Command="{Binding UndoCommand}" ToolTip="{Binding UndoLabel}"
+                                Visibility="{Binding ShowsStatusUndo, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CaptionTextStyle}"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding StatusMessage}" />
