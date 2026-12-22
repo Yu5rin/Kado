@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>プライバシーポリシー — Kado</title>
 <style>
+/* 明暗の両方に対応することをブラウザに知らせる（スクロールバーなどが配色に合う） */
 :root{
+  color-scheme:light dark;
   --bg:#fbfbfc; --line:#e2e4ea;
-  --ink:#1c2029; --ink-2:#585f6e; --ink-3:#8f96a4; --ai:#27528f;
+  --ink:#1c2029; --ink-2:#585f6e; --ink-3:#5d6473; --ai:#27528f;
 }
 @media (prefers-color-scheme: dark){
   :root{--bg:#1a1d24;--line:#2c313b;
-        --ink:#e6e9ef;--ink-2:#a8b0be;--ink-3:#727a89;--ai:#7aa5df}
+        --ink:#e6e9ef;--ink-2:#a8b0be;--ink-3:#939caa;--ai:#7aa5df}
 }
 *{box-sizing:border-box}
 body{
@@ -28,7 +30,14 @@ li{margin:6px 0}
 a{color:var(--ai)}
 table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
 th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
-th{color:var(--ink-2);font-weight:600;white-space:nowrap}
+th{color:var(--ink-2);font-weight:600}
+code{overflow-wrap:anywhere}
+/* 狭い画面では、見出しと本文を縦に積む。横に並べると本文の列が細くなりすぎる */
+@media (max-width:600px){
+  table,tbody,tr,th,td{display:block}
+  tr{margin-bottom:12px}
+  th{border-bottom:0}
+}
 footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);
        color:var(--ink-3);font-size:13px}
 </style>
@@ -36,12 +45,15 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);
 <body>
 <main>
   <h1>プライバシーポリシー</h1>
-  <p class="updated">Kado ／ 2026年10月13日</p>
+  <p class="updated">Kado ／ 2026年12月23日</p>
 
   <h2>要点</h2>
   <ul>
-    <li>予定・タスクなどのデータは<strong>利用者の端末内にのみ</strong>保存します</li>
-    <li>予定やタスクの中身そのものを、作者や第三者のサーバーへ<strong>送信することはありません</strong></li>
+    <li>予定・タスクなどのデータは<strong>利用者の端末内</strong>に保存します。Google と同期する場合は、
+        利用者自身の Google アカウントとの間でも送受信し、予定の添付ファイルは利用者自身の
+        Google ドライブへアップロードします</li>
+    <li>作者のサーバーはありません。予定やタスクの中身を、作者へ、または利用者自身の Google アカウント
+        以外の送信先へ<strong>送信することはありません</strong></li>
     <li>ただし、更新の確認・実働日データの取得のために、Google 以外ともいくつか通信します。
         送っている内容は下の「通信先」に挙げたとおりです</li>
     <li>解析・広告・トラッキングの仕組みは<strong>入れていません</strong></li>
@@ -89,7 +101,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);
   <table>
     <tr>
       <th>更新の確認<br>（github.com ／ api.github.com）</th>
-      <td>アプリの<strong>起動のたびと、常駐しているあいだは1日1回</strong>、⚙メニューの「更新を確認…」を押したときに、
+      <td>アプリの<strong>起動のたびと、常駐しているあいだは1日1回</strong>、設定画面の「更新を確認…」を押したときに、
           新しい版が出ていないかを確かめます。まず github.com のリリースの一覧（Atom フィード）を見て、
           新しい版があるときだけ api.github.com へ変更点などの詳しい情報を取りに行きます。
           設定の「うまく更新できないとき」の「通信を確かめる」を押したときも、同じ通信先へ
@@ -168,8 +180,11 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);
   <p>内容を変更した場合は、このページを更新します。</p>
 
   <h2>連絡先</h2>
-  <p>本アプリに関するお問い合わせは、Google Cloud のプロジェクトに登録している
-     連絡先メールアドレス宛にお願いします。</p>
+  <p>本アプリに関するお問い合わせは、
+     <a href="https://github.com/Yu5rin/Kado/issues">GitHub の Issues</a> へお願いします
+     （投稿には GitHub のアカウントが必要です）。Issues は誰でも読めるので、
+     個人情報や予定の中身は書かないでください。Google の同意画面に表示される
+     連絡先メールアドレスへ送ることもできます。</p>
 
   <footer><a href="index.html">Kado</a></footer>
 </main>

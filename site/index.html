@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kado</title>
 <style>
+/* 明暗の両方に対応することをブラウザに知らせる（スクロールバーなどが配色に合う） */
 :root{
+  color-scheme:light dark;
   --bg:#fbfbfc; --panel:#ffffff; --line:#e2e4ea;
-  --ink:#1c2029; --ink-2:#585f6e; --ink-3:#8f96a4; --ai:#27528f;
+  --ink:#1c2029; --ink-2:#585f6e; --ink-3:#5d6473; --ai:#27528f;
 }
 @media (prefers-color-scheme: dark){
   :root{--bg:#1a1d24;--panel:#20242c;--line:#2c313b;
-        --ink:#e6e9ef;--ink-2:#a8b0be;--ink-3:#727a89;--ai:#7aa5df}
+        --ink:#e6e9ef;--ink-2:#a8b0be;--ink-3:#939caa;--ai:#7aa5df}
 }
 *{box-sizing:border-box}
 body{
@@ -49,11 +51,19 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);
     <li>Google カレンダーおよび Google ToDo リストと同期する</li>
   </ul>
 
-  <h2>個人利用のためのアプリです</h2>
+  <h2>入手方法</h2>
   <p>
-    作者が自分の業務のために作っているもので、一般配布はしていません。
-    Google との連携は、利用者自身が発行した認証情報を使って、利用者自身のアカウントに
-    対してのみ行います。
+    作者が自分の業務のために作っているアプリで、
+    <a href="https://github.com/Yu5rin/Kado/releases/latest">GitHub のリリース</a>から
+    誰でも入手できます。インストールと更新の方法は
+    <a href="https://github.com/Yu5rin/Kado#インストール">README</a> をご覧ください。
+  </p>
+
+  <h2>Google との連携</h2>
+  <p>
+    連携は使う人が選んだときだけ行い、接続先は使う人自身の Google アカウントだけです。
+    配布しているアプリには接続に必要な設定が入っています。自分の Google Cloud で作った
+    設定に差し替えることもできます。
   </p>
 
   <h2>プライバシー</h2>
