@@ -29,6 +29,9 @@ public enum DueEmphasis
 public sealed class TaskListItemViewModel(
     TaskItem task, DueText? due, DoneText? done = null, ScheduledTask? placement = null)
 {
+    /// <summary>期限の区切りの見出し。区切りの先頭の行だけが持つ。</summary>
+    public string? GroupHeader { get; internal set; }
+
     /// <summary>元のタスク。</summary>
     public TaskItem Task { get; } = task;
 
@@ -451,10 +454,35 @@ public sealed class SelectedDayViewModel : ObservableObject
                 p))
             .ToArray();
 
+        LabelGroups(Tasks);
+
         Raise(nameof(Title), nameof(WorkingDayLabel), nameof(IsNonWorkingDay),
               nameof(Milestones), nameof(HolidayName), nameof(Note), nameof(DoneTaskCount), nameof(RemainingTaskCount),
               nameof(EventCountText), nameof(TaskCountText), nameof(RemainingInMonthText),
               nameof(HasNoEvents), nameof(HasNoTasks));
+    }
+
+    /// <summary>
+    /// 期限順の一覧に、区切りの見出しを付ける。並びは変えない。区切りが1つだけなら付けない。
+    /// </summary>
+    private void LabelGroups(IReadOnlyList<TaskListItemViewModel> tasks)
+    {
+        string Group(TaskListItemViewModel row)
+        {
+            var due = row.Task.Due ?? _date;
+            return due < _today ? "今日より前の期限" : due <= _date ? "この日まで" : "この先";
+        }
+
+        if (tasks.Select(Group).Distinct().Count() < 2) return;
+
+        string? previous = null;
+
+        foreach (var row in tasks)
+        {
+            var group = Group(row);
+            if (group != previous) row.GroupHeader = group;
+            previous = group;
+        }
     }
 
     /// <summary>

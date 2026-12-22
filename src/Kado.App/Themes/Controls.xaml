@@ -567,7 +567,7 @@
                             BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}"
                             Padding="9,0">
                         <Grid>
-                            <TextBlock x:Name="Placeholder" Text="例: 明日15時 打合せ @会議室A"
+                            <TextBlock x:Name="Placeholder" Text="例: 明日15時 打合せ ／ タスク 見積 明日"
                                        FontSize="12"
                                        Foreground="{DynamicResource Ink3Brush}"
                                        VerticalAlignment="Center" IsHitTestVisible="False"

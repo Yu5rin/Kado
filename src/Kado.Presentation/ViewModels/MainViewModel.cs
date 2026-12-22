@@ -1637,6 +1637,8 @@ public sealed partial class MainViewModel : ObservableObject, IStatusSource
                     + (entry.End is { } end ? $"–{end:HH\\:mm}" : string.Empty)
                 : $"{entry.Date:M/d}（{Weekday(entry.Date)}） 終日";
 
+            if (entry.IsTask) return $"タスクとして追加 ・ 期限 {when} ・ {entry.Title}";
+
             return entry.Location is { Length: > 0 } place
                 ? $"{when} ・ {entry.Title} ・ {place}"
                 : $"{when} ・ {entry.Title}";

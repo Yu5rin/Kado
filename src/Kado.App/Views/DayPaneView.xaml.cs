@@ -113,16 +113,16 @@ public partial class DayPaneView : UserControl
     // ------------------------------------------------------------------
 
     /// <summary>いまマウスが指している行。Delete キー（項目8）が使う。</summary>
-    private object? _pointedRow;
+    private FrameworkElement? _pointedRow;
 
     private void OnRowPointerEntered(object sender, MouseEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: { } item }) _pointedRow = item;
+        if (sender is FrameworkElement row) _pointedRow = row;
     }
 
     private void OnRowPointerExited(object sender, MouseEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: { } item } && ReferenceEquals(_pointedRow, item))
+        if (ReferenceEquals(_pointedRow, sender))
         {
             _pointedRow = null;
         }
@@ -139,7 +139,8 @@ public partial class DayPaneView : UserControl
     /// </summary>
     public bool DeleteHoveredRow(MainViewModel vm)
     {
-        switch (_pointedRow)
+        // 一覧が作り直されて、控えた行がもう画面に無いことがある。いま指している行だけを消す
+        switch (_pointedRow is { IsMouseOver: true, IsVisible: true } row ? row.DataContext : null)
         {
             case DayEventViewModel ev when vm.DeleteEventCommand.CanExecute(ev):
                 vm.DeleteEventCommand.Execute(ev);
@@ -253,8 +254,13 @@ public partial class DayPaneView : UserControl
         return true;
     }
 
-    private void OnEventClicked(object sender, MouseButtonEventArgs e) =>
+    private void OnEventClicked(object sender, MouseButtonEventArgs e)
+    {
+        // 1回押しで行を選ぶ（面の色が変わり、Enter・Delete・上下キーが効く）
+        if (e.ClickCount == 1) (sender as UIElement)?.Focus();
+
         Open<DayEventViewModel>(sender, e, (main, item) => main.EditEventCommand.Execute(item));
+    }
 
     // ------------------------------------------------------------------
     // タスクの行を押したとき
@@ -274,6 +280,8 @@ public partial class DayPaneView : UserControl
 
         // ゴミ箱・チェックの上は行の操作にしない
         if (IsInteractiveControl(e.OriginalSource as DependencyObject, sender as DependencyObject)) return;
+
+        if (e.ClickCount == 1) (sender as UIElement)?.Focus();
 
         if (e.ClickCount < 2) return;
 

@@ -1228,17 +1228,32 @@
                             失敗の知らせは自動では消えない。×を押すか、次の知らせが出るまで残る
                             （成功の知らせはこれまでどおり数秒で消える。ただしカーソルが載っているあいだは消えない）
                         -->
-                        <Button DockPanel.Dock="Right" Content="×" Padding="8,2" Margin="6,0,0,0" MinWidth="0"
+                        <Button DockPanel.Dock="Right" Padding="8,2" Margin="6,0,0,0" MinWidth="0"
                                 Style="{StaticResource GhostButtonStyle}"
-                                Command="{Binding DismissStatusCommand}" ToolTip="閉じる"
-                                Visibility="{Binding IsStatusFailure, Converter={StaticResource BoolToVisibility}}" />
+                                Command="{Binding DismissStatusCommand}" ToolTip="閉じる" AutomationProperties.Name="閉じる"
+                                Visibility="{Binding IsStatusFailure, Converter={StaticResource BoolToVisibility}}">
+                            <Path Data="{StaticResource IconClose}" Width="10" Height="10" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Button>
                         <Button DockPanel.Dock="Right" Content="元に戻す" Padding="8,2" MinWidth="0"
                                 Style="{StaticResource GhostButtonStyle}"
                                 Command="{Binding UndoCommand}" ToolTip="{Binding UndoLabel}"
                                 Visibility="{Binding ShowsStatusUndo, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CaptionTextStyle}"
-                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                   ToolTip="{Binding StatusMessage}" />
+                        <!-- 失敗は原因と次の手が長くなるので、3行まで折り返す -->
+                        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsStatusFailure}" Value="True">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                            <Setter Property="MaxHeight" Value="48" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </DockPanel>
 
                     <!--

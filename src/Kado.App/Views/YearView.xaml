@@ -155,9 +155,12 @@
                 <DataTrigger Binding="{Binding IsToday}" Value="True">
                     <Setter TargetName="Cell" Property="Background"
                             Value="{DynamicResource AccentSoftBrush}" />
-                    <Setter TargetName="Number" Property="FontWeight" Value="Bold" />
-                    <Setter TargetName="Number" Property="Foreground"
+                    <!-- 今日を含む行も同じ地の色なので、数字を塗って見分ける -->
+                    <Setter TargetName="Number" Property="FontWeight" Value="SemiBold" />
+                    <Setter TargetName="Number" Property="Background"
                             Value="{DynamicResource AccentBrush}" />
+                    <Setter TargetName="Number" Property="Foreground"
+                            Value="{DynamicResource OnAccentBrush}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -422,6 +425,12 @@
                 <TextBlock Text="{Binding WorkingDayTotalText}" FontSize="12" Margin="14,0,0,0"
                            VerticalAlignment="Center"
                            Typography.NumeralAlignment="Tabular"
+                           Foreground="{DynamicResource Ink3Brush}" />
+
+                <!-- 日付の上下の帯が何かは、色だけでは分からない -->
+                <TextBlock Text="日付の上の帯は「Kado」の予定、下はそれ以外" FontSize="11" Margin="14,0,0,0"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           ToolTip="日付の上の帯は「Kado」の予定、下はそれ以外の予定です"
                            Foreground="{DynamicResource Ink3Brush}" />
             </DockPanel>
         </Border>

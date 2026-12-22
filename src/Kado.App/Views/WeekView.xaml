@@ -20,6 +20,8 @@
     <UserControl.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
         <conv:NullToVisibilityConverter x:Key="NullToVisibility" />
+        <conv:EventColorBrushConverter x:Key="EventColorBrush" />
+        <conv:EventColorFaceConverter x:Key="EventColorFace" />
         <conv:MilestoneBrushConverter x:Key="MilestoneBrush" />
 
         <!--
@@ -81,7 +83,9 @@
                     ContextMenu="{StaticResource EventContextMenu}"
                     MouseLeftButtonDown="OnAllDayEventClicked"
                     MouseMove="OnAllDayDragging"
-                    Background="{DynamicResource AccentSoftBrush}">
+                    Background="{Binding Color, Converter={StaticResource EventColorFace}}"
+                    BorderThickness="3,0,0,0"
+                    BorderBrush="{Binding Color, Converter={StaticResource EventColorBrush}}">
                 <DockPanel>
                     <views:EventMarks DockPanel.Dock="Right" Margin="4,0,0,0" MarkSize="11" />
                     <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding Label}"
