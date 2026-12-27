@@ -73,17 +73,46 @@ internal sealed class UpdateService
     /// </summary>
     /// <param name="downloaded">照合の済んだ新しい exe。</param>
     /// <param name="keepHidden">新しい版を、窓を隠したまま始めるか。</param>
-    /// <param name="release">新しい版を起動する直前に、こちらの常駐の後片付けをする（画面のスレッドへ渡すのは呼ぶ側）。</param>
-    public Task<SwapResult> ApplyAsync(string downloaded, bool keepHidden, Action release) =>
-        Task.Run(() => ExecutableSwap.Run(
-            ExePath, downloaded, exe => LaunchAndConfirm(exe, keepHidden, release), _log));
+    /// <remarks>呼ぶ側は、先に常駐の後片付けを済ませておく（改名の途中で入力や終了を受けないように）。</remarks>
+    public Task<SwapResult> ApplyAsync(string downloaded, bool keepHidden)
+    {
+        LoadReferencedAssemblies();
 
-    private void LaunchAndConfirm(string exe, bool keepHidden, Action release)
+        return Task.Run(() => ExecutableSwap.Run(
+            ExePath, downloaded, exe => LaunchAndConfirm(exe, keepHidden), _log));
+    }
+
+    /// <summary>
+    /// 単一 exe は、まだ読んでいない部品を exe のパスから読む。改名したあとは読めなくなるので、
+    /// 入れ替える前に読み切っておく。
+    /// </summary>
+    private void LoadReferencedAssemblies()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<System.Reflection.Assembly>([typeof(UpdateService).Assembly]);
+
+        while (pending.TryPop(out var assembly))
+        {
+            foreach (var name in assembly.GetReferencedAssemblies())
+            {
+                if (!seen.Add(name.FullName)) continue;
+
+                try
+                {
+                    pending.Push(System.Reflection.Assembly.Load(name));
+                }
+                catch (Exception ex) when (ex is IOException or BadImageFormatException)
+                {
+                    _log($"更新: 先読みできない部品 {name.Name}");
+                }
+            }
+        }
+    }
+
+    private void LaunchAndConfirm(string exe, bool keepHidden)
     {
         var name = StartupArguments.SignalPrefix + Guid.NewGuid().ToString("N");
         using var started = new EventWaitHandle(false, EventResetMode.ManualReset, name);
-
-        release();
 
         var start = new ProcessStartInfo(exe) { UseShellExecute = false };
         foreach (var argument in new[]
@@ -134,6 +163,9 @@ internal sealed class UpdateService
             ExecutableSwap.TryDelete(ExePath + ExecutableSwap.OldSuffix);
             ExecutableSwap.TryDelete(ExePath + ExecutableSwap.FailedSuffix);
         }
+
+        // 更新の前に取ったデータベースの写し。起動できたあとは要らない
+        Kado.Data.Backup.UpdateSnapshot.Delete(Kado.Data.CalendarDatabase.DefaultPath);
 
         try
         {

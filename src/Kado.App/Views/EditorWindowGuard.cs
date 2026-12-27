@@ -67,6 +67,9 @@ internal static class EditorWindowGuard
             // 保存して閉じる（DialogResult が true）・削除を求めて閉じるときは、尋ねない
             if (window.DialogResult == true || isDeleted()) return;
 
+            // 更新の引き継ぎで終わるときは、捨ててよいかを確かめ済み（隠れた窓の前で止めない）
+            if (Application.Current is App { IsHandingOff: true }) return;
+
             if (!isDirty()) return;
 
             // 既定のボタンは「編集に戻る」。誤って Enter を押しても、入力を捨てない

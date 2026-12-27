@@ -53,6 +53,12 @@ public partial class App : Application
 
     /// <summary>更新の引き継ぎで起動されたときの、いままでの版と合図の名前。合図を出したら null。</summary>
     private (string From, string Signal)? _handoff;
+
+    /// <summary>
+    /// 引き継ぎで起動して、まだ合図を出していない。このあいだに失敗したら窓を出さずにすぐ終わる。
+    /// 窓を出して止まると、旧版が「動いている」とみなして戻せなくなる。
+    /// </summary>
+    private static bool s_handoffPending;
     private BackgroundSync? _background;
     private UpdateService? _updater;
 
@@ -115,6 +121,7 @@ public partial class App : Application
 
         // 更新の引き継ぎで起動された。旧版は「起動できた」の合図を受けるまで終わらず、錠も持ったまま
         _handoff = StartupArguments.Handoff(e.Args);
+        s_handoffPending = _handoff is not null;
 
         // 2本動くと同期が壊れる。同じデータベースを開き、同じカレンダーへ書き戻すため
         if (_handoff is null)
@@ -179,7 +186,15 @@ public partial class App : Application
 
             // 画面のスレッドで漏れた、利用者の側で直せる失敗（ディスクがいっぱい・
             // ほかのアプリが使っている）。アプリごと終わらせず、案内して続ける
-            if (UnhandledFailurePolicy.IsRecoverable(args.Exception))
+            // 更新を引き継いだ旧版は窓を隠して待っているだけ。ここで終わると、戻す役がいなくなる
+            if (_handingOff && !_leaving)
+            {
+                args.Handled = true;
+                Shell.ShellDiagnosticsLog.Write($"更新の引き継ぎ中の失敗（続行）: {args.Exception.GetType().Name}: {args.Exception.Message}");
+                return;
+            }
+
+            if (!s_handoffPending && UnhandledFailurePolicy.IsRecoverable(args.Exception))
             {
                 args.Handled = true;
                 Shell.ShellDiagnosticsLog.Write($"書き込みの失敗を案内して続行: {args.Exception.GetType().Name}: {args.Exception.Message}");
@@ -587,6 +602,8 @@ public partial class App : Application
             // 記録できなくても、この下の表示だけは出す
         }
 
+        if (s_handoffPending) return;
+
         // 親の窓が無い（起動の途中・別のスレッド）ことも多い。裏に隠れて気づかれないまま
         // 終わらないよう、前に出す
         Shell.FrontMessageBox.Show(
@@ -843,6 +860,8 @@ public partial class App : Application
         // 常駐の後片付けを済ませたあとの失敗は、この画面では続けられないので立ち上げ直す
         if (_handingOff)
         {
+            RestoreDatabaseIfMigrated();
+
             if (!_updater.RelaunchPrevious())
             {
                 Shell.FrontMessageBox.Show(
@@ -855,6 +874,27 @@ public partial class App : Application
         }
 
         Views.ToastWindow.ShowPersistent("Kado", $"更新できませんでした：{failure}");
+    }
+
+    /// <summary>失敗した新しい版がスキーマを上げていたら、起動する前の写しへ戻す。</summary>
+    private void RestoreDatabaseIfMigrated()
+    {
+        try
+        {
+            _connection?.Dispose();
+            _connection = null;
+            _syncConnection?.Dispose();
+            _syncConnection = null;
+
+            if (UpdateSnapshot.RestoreIfMigrated(CalendarDatabase.DefaultPath))
+            {
+                Shell.ShellDiagnosticsLog.Write("更新: 新しい版が上げたデータベースを、起動する前の写しに戻した");
+            }
+        }
+        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            Shell.ShellDiagnosticsLog.Write($"更新: データベースを戻せなかった。{ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     /// <returns>失敗した理由。成功して引き継いだら null（このプロセスは終わる）。</returns>
@@ -870,12 +910,17 @@ public partial class App : Application
         var keepHidden = MainWindow is { IsVisible: false } &&
                          MainWindow.DataContext is MainViewModel { Shell.IsAtEdge: false };
 
-        var result = await _updater
-            .ApplyAsync(downloaded, keepHidden, () => Dispatcher.Invoke(ReleaseForHandoff))
-            .ConfigureAwait(true);
+        // 確かめてから手放すまで await を挟まない（そのあいだに打ち込まれた内容は失われる）
+        ReleaseForHandoff();
+
+        var result = await _updater.ApplyAsync(downloaded, keepHidden).ConfigureAwait(true);
 
         if (result.Succeeded)
         {
+            // 新しい版は錠が空くのを待っている。終了の後片付けに時間がかかっても待たせない
+            _leaving = true;
+            _instance?.Dispose();
+            _instance = null;
             Shutdown();
             return null;
         }
@@ -896,6 +941,9 @@ public partial class App : Application
     /// </summary>
     private void ReleaseForHandoff()
     {
+        // 新しい版がスキーマを上げてから落ちても戻せるように。取れなければ何も手放さずに中止する
+        if (_connection is not null) UpdateSnapshot.Take(_connection, CalendarDatabase.DefaultPath);
+
         _handingOff = true;
         _updatePoll?.Stop();
         _background?.Dispose();
@@ -919,13 +967,21 @@ public partial class App : Application
         if (_handoff is not { } handoff) return;
 
         _handoff = null;
+        s_handoffPending = false;
         SignalStarted(handoff.Signal);
 
-        _instance = SingleInstance.TryAcquire(StartupArguments.PreviousProcessWait);
-        if (_instance is null)
+        // 合図を受けた旧版は終わる。ここで黙って終わると誰も残らないので、取れなければ尋ねる
+        while ((_instance = SingleInstance.TryAcquire(StartupArguments.PreviousProcessWait)) is null)
         {
-            Shutdown();
-            return;
+            var answer = Shell.FrontMessageBox.Show(
+                "前の Kado がまだ終わっていません。\n\n「再試行」: もう一度待ちます。「キャンセル」: この画面を終了します。",
+                Shell.FrontButtons.RetryCancel, Shell.FrontIcon.Warning);
+
+            if (answer != Shell.FrontResult.Retry)
+            {
+                Shutdown();
+                return;
+            }
         }
 
         _instance.ListenForActivation(() => Dispatcher.InvokeAsync(BringToFront));
@@ -949,7 +1005,8 @@ public partial class App : Application
         if (args.Contains(StartupArguments.UpdateFailed))
         {
             Views.ToastWindow.ShowPersistent(
-                "Kado", "更新できませんでした：新しい版を起動できなかったため、元の版に戻しました。");
+                "Kado",
+                $"更新できませんでした：新しい版への入れ替えか起動に失敗したため、元の版に戻しました。記録：{DataLocation.Directory}");
             return;
         }
 
@@ -973,6 +1030,8 @@ public partial class App : Application
     /// </summary>
     /// <summary>Windows の終了の問い合わせを受けたか。更新中の小窓が、終了を妨げないように見る。</summary>
     internal bool IsSessionEnding => _sessionEndQueried;
+
+    internal bool IsHandingOff => _handingOff;
 
     internal void BringToFront()
     {
@@ -1085,7 +1144,11 @@ public partial class App : Application
         _leaving = true;
 
         // 引き継ぎの起動の途中で立ち上げ直すのは、起動できたということ。旧版に戻させない
-        if (_handoff is { } handoff) SignalStarted(handoff.Signal);
+        if (_handoff is { } handoff)
+        {
+            s_handoffPending = false;
+            SignalStarted(handoff.Signal);
+        }
 
         if (!TryLaunchSelf())
         {
@@ -1146,6 +1209,13 @@ public partial class App : Application
                 var kind = DatabaseOpenFailure.Classify(ex);
 
                 Shell.ShellDiagnosticsLog.Write($"データベースを開けません（{kind}）。{ex.GetType().Name}: {ex.Message}");
+
+                // 引き継ぎの起動では尋ねずに終わり、元の版へ戻してもらう
+                if (s_handoffPending)
+                {
+                    Shutdown(1);
+                    return null;
+                }
 
                 if (DatabaseOpenFailure.OffersSetAside(kind))
                 {
