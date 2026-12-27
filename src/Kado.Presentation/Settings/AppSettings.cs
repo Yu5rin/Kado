@@ -1,7 +1,6 @@
 using System.Globalization;
 using Kado.Core.WorkingDays;
 using Kado.Data.Repositories;
-using Kado.Presentation.Update;
 using Kado.Presentation.ViewModels;
 using Microsoft.Data.Sqlite;
 
@@ -91,10 +90,9 @@ public sealed class AppSettings
     private const string WindowPanesKey = "ui.panes.window";
     private const string EdgePanesKey = "ui.panes.edge";
     private const string CheckForUpdateOnStartupKey = "update.check_on_startup";
-    private const string AutoUpdateKey = "update.auto";
-    private const string StagedUpdateKey = "update.staged";
-    private const string AppliedUpdateKey = "update.applied";
-    private const string AutoUpdateBlockedTagKey = "update.auto_blocked_tag";
+    private const string LegacyStagedUpdateKey = "update.staged";
+    private const string LegacyAppliedUpdateKey = "update.applied";
+    private const string UpdateSourceKey = "update.source";
     private const string WorkdayOffsetPlansKey = "workday.offset_plans";
     private const string WorkdaySelectedPlanKey = "workday.offset_plan_selected";
 
@@ -133,7 +131,6 @@ public sealed class AppSettings
     private TimeOnly _summaryTime;
     private bool _notifySound;
     private bool _checkForUpdateOnStartup;
-    private bool _autoUpdate;
 
     public AppSettings(SettingsRepository store)
     {
@@ -170,7 +167,6 @@ public sealed class AppSettings
             : DefaultSummaryTime;
         _checkForUpdateOnStartup =
             !string.Equals(_store.Get(CheckForUpdateOnStartupKey), "false", StringComparison.Ordinal);
-        _autoUpdate = !string.Equals(_store.Get(AutoUpdateKey), "false", StringComparison.Ordinal);
         _dayStartHour = ReadHour(DayStartKey, DefaultDayStartHour);
         _dayEndHour = ReadHour(DayEndKey, DefaultDayEndHour);
 
@@ -756,64 +752,44 @@ public sealed class AppSettings
         }
     }
 
-    /// <summary>
-    /// 新しい版が見つかったら、裏で落として、手が空いたときに自動で入れ替えるか。
-    /// <para>
-    /// 既定はオン。切ると、今までどおり通知と更新の窓だけになる。落としたものは SHA256 を
-    /// 照合できたときしか入れ替えない（<c>AutoUpdatePolicy</c>）。
-    /// </para>
-    /// </summary>
-    public bool AutoUpdate
+/// <summary>更新の確認先。空欄は GitHub のリリース。</summary>
+    public string UpdateSource
     {
-        get => _autoUpdate;
+        get => _store.Get(UpdateSourceKey) ?? string.Empty;
         set
         {
-            if (_autoUpdate == value) return;
+            if (value == UpdateSource) return;
 
-            _autoUpdate = value;
-            Save(AutoUpdateKey, value ? "true" : "false");
+            if (string.IsNullOrEmpty(value)) RemoveKey(UpdateSourceKey);
+            else Save(UpdateSourceKey, value);
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
     /// <summary>
-    /// 落としてあって、入れ替えを待っている版（無ければ null）。
-    /// <para>画面の設定ではなく内部の控えなので、書き換えても <see cref="Changed"/> は出さない。</para>
+    /// 1.3.x までの更新が残した控えを片付ける。入れ替えた版（タグ）が残っていれば返す。一度だけ。
+    /// <para>古い版は入れ替えの直前にこれを書き、引数 --after-update で新しい版を起動する。</para>
     /// </summary>
-    public StagedUpdate? StagedUpdate
+    public string? TakeLegacyUpdateRecord()
     {
-        get => StagedUpdate.TryParse(_store.Get(StagedUpdateKey));
-        set => WriteJsonOrRemove(StagedUpdateKey, value);
-    }
+        var applied = _store.Get(LegacyAppliedUpdateKey);
+        RemoveKey(LegacyAppliedUpdateKey);
+        RemoveKey(LegacyStagedUpdateKey);
 
-    /// <summary>
-    /// 入れ替えを始めた版（無ければ null）。入れ替えたあとの最初の起動で「更新しました」と知らせ、
-    /// 変更点を見せるために使う。
-    /// </summary>
-    public StagedUpdate? AppliedUpdate
-    {
-        get => StagedUpdate.TryParse(_store.Get(AppliedUpdateKey));
-        set => WriteJsonOrRemove(AppliedUpdateKey, value);
-    }
+        if (applied is null) return null;
 
-    /// <summary>自動の入れ替えを止めてあるタグ（前に入れ替えに失敗した版）。無ければ空。</summary>
-    public string AutoUpdateBlockedTag
-    {
-        get => _store.Get(AutoUpdateBlockedTagKey) ?? string.Empty;
-        set
+        try
         {
-            if (string.IsNullOrEmpty(value)) RemoveKey(AutoUpdateBlockedTagKey);
-            else Save(AutoUpdateBlockedTagKey, value);
+            using var document = System.Text.Json.JsonDocument.Parse(applied);
+            return document.RootElement.TryGetProperty("Tag", out var tag) ? tag.GetString() : null;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException)
+        {
+            return null;
         }
     }
 
-    private void WriteJsonOrRemove(string key, StagedUpdate? value)
-    {
-        if (value is null) RemoveKey(key);
-        else Save(key, value.ToJson());
-    }
-
-    private void RemoveKey(string key)
+        private void RemoveKey(string key)
     {
         try
         {

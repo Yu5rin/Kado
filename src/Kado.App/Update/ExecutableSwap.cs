@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using System.IO;
-using Kado.Presentation.Update;
+using Kado.Core.Net;
 
 namespace Kado.App.Update;
 
@@ -129,7 +129,7 @@ internal static class ExecutableSwap
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            log($"更新の入れ替え: 失敗。{UpdateDiagnostics.Summarize(ex)}");
+            log($"更新の入れ替え: 失敗。{NetworkDiagnostics.Summarize(ex)}");
 
             // 名前を変える前に転んだなら、何も動いていない（写しかけだけ片付ける）
             if (!renamed)
@@ -148,7 +148,7 @@ internal static class ExecutableSwap
             }
             catch (Exception rollback) when (rollback is not OutOfMemoryException)
             {
-                log($"更新の入れ替え: 元に戻すのにも失敗。{UpdateDiagnostics.Summarize(rollback)}。" +
+                log($"更新の入れ替え: 元に戻すのにも失敗。{NetworkDiagnostics.Summarize(rollback)}。" +
                     $"{backup} を {current} に手で戻してください");
 
                 return new SwapResult(SwapOutcome.RollbackFailed, ex, current, backup);
@@ -184,7 +184,7 @@ internal static class ExecutableSwap
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            log($"更新の入れ替え: 元の版を戻せませんでした。{UpdateDiagnostics.Summarize(ex)}");
+            log($"更新の入れ替え: 元の版を戻せませんでした。{NetworkDiagnostics.Summarize(ex)}");
             return false;
         }
     }

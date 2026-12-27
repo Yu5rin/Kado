@@ -198,20 +198,6 @@
                         <TextBlock Style="{StaticResource FieldNoteStyle}"
                                    Text="切ると、閉じるボタンでそのまま終わります。裏で動いていないあいだは通知も出ません。&#10;終了はトレイのアイコンを右クリックして「終了」から。" />
                     </StackPanel>
-
-                    <StackPanel Style="{StaticResource FieldGroupStyle}">
-                        <CheckBox Content="起動したときと、動かしているあいだ1日1回、新しい版が無いか確かめる"
-                                  IsChecked="{Binding CheckForUpdateOnStartup}" Cursor="Hand" />
-                        <TextBlock Style="{StaticResource FieldNoteStyle}"
-                                   Text="動かしているあいだに見つかったときは、画面を勝手に開かず、トレイの通知でお知らせします（押すと更新の窓が開きます）。&#10;切っても、更新の確認はいつでも「Kado について」タブの「更新を確認…」から行えます。" />
-                    </StackPanel>
-
-                    <StackPanel Style="{StaticResource FieldGroupStyle}">
-                        <CheckBox Content="自動で更新する"
-                                  IsChecked="{Binding AutoUpdate}" Cursor="Hand" />
-                        <TextBlock Style="{StaticResource FieldNoteStyle}"
-                                   Text="新しい版が見つかったら裏で落とし、手が空いたとき（10分ほど操作が無く、ほかの窓を開いていないとき）に入れ替えて再起動します。&#10;落としたファイルの SHA256 を照合できたときだけ入れ替えます。切ると、通知と更新の窓だけになります。" />
-                    </StackPanel>
                 </StackPanel>
 
                 <!-- 画面端に寄せたとき -->
@@ -605,32 +591,36 @@
                         </TextBlock>
                     </StackPanel>
 
+                    <TextBlock Text="更新" Style="{StaticResource FieldLabelStyle}" />
+
+                    <TextBlock Style="{StaticResource FieldNoteStyle}" Margin="0,0,0,10"
+                               Text="{Binding UpdatePolicyNote}"
+                               Visibility="{Binding UpdatePolicyNote, Converter={StaticResource NullToVisibility}}" />
+
                     <StackPanel Style="{StaticResource FieldGroupStyle}">
-                        <Button Content="更新を確認…" HorizontalAlignment="Left"
-                                Style="{StaticResource GhostButtonStyle}"
-                                Command="{Binding CheckForUpdateCommand}"
-                                ToolTip="新しい版があれば知らせます" />
+                        <CheckBox Content="起動時に確認" IsEnabled="{Binding IsUpdateCheckEditable}"
+                                  IsChecked="{Binding CheckForUpdateOnStartup}" Cursor="Hand" />
+                        <TextBlock Style="{StaticResource FieldNoteStyle}"
+                                   Text="見つかったときは知らせるだけで、勝手には入れ替えません。起動したときと、動かしているあいだ1日1回、確認先へ接続します。" />
                     </StackPanel>
 
-                    <!--
-                        更新が通らない環境（会社の回線など）で、原因を見るための入口。
-                        最新版でも押せる。診断できる版を入れた時点で最新版になり、更新するものが
-                        無くなって、ダウンロードを試す手段が消えてしまうため。
-                        Atom・API・配布ファイルの置き場に実際に接続し、先頭の一部だけ受け取って切る。
-                        ファイルは保存しない。結果は shell.log にも残る
-                    -->
                     <StackPanel Style="{StaticResource FieldGroupStyle}">
-                        <TextBlock Text="うまく更新できないとき" Style="{StaticResource FieldLabelStyle}" />
-                        <Button Content="通信を確かめる" HorizontalAlignment="Left"
-                                Style="{StaticResource GhostButtonStyle}"
-                                Command="{Binding CheckUpdateConnectionCommand}"
-                                ToolTip="更新に使う3か所へ実際に接続して、届くかどうかを確かめます" />
+                        <TextBlock Text="確認先" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBox Style="{StaticResource FieldTextBoxStyle}" IsEnabled="{Binding IsUpdateSourceEditable}"
+                                 AutomationProperties.Name="更新の確認先"
+                                 Text="{Binding UpdateSourceText, UpdateSourceTrigger=LostFocus}" />
+                        <TextBlock Style="{StaticResource FieldNoteStyle}" Foreground="{DynamicResource SundayBrush}"
+                                   Text="{Binding UpdateSourceError}"
+                                   Visibility="{Binding UpdateSourceError, Converter={StaticResource NullToVisibility}}" />
                         <TextBlock Style="{StaticResource FieldNoteStyle}"
-                                   Text="更新の一覧・リリース情報・配布ファイルの置き場へ実際に接続し、届くかを確かめます。最新版でも押せます。ファイルは保存しません。結果は、データの保存先の shell.log にも残ります（設定の「データ」で場所を確かめられます）。" />
-                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12"
-                                   Foreground="{DynamicResource Ink2Brush}"
-                                   Text="{Binding ConnectionCheckText}"
-                                   Visibility="{Binding ConnectionCheckText, Converter={StaticResource NullToVisibility}}" />
+                                   Text="空欄は GitHub のリリースです。社内の共有フォルダ（例：\\server\tools\Kado）や、社内の Web サーバーの latest.json（https）も指定できます。" />
+                    </StackPanel>
+
+                    <StackPanel Style="{StaticResource FieldGroupStyle}" Orientation="Horizontal">
+                        <Button Content="今すぐ確認" Style="{StaticResource GhostButtonStyle}"
+                                Command="{Binding CheckForUpdateCommand}" />
+                        <Button Content="ログのフォルダを開く" Style="{StaticResource GhostButtonStyle}" Margin="8,0,0,0"
+                                Command="{Binding OpenLogFolderCommand}" />
                     </StackPanel>
 
                     <StackPanel Margin="0,0,0,0">

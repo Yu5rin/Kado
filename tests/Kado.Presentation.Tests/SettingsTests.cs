@@ -114,37 +114,47 @@ public class SettingsTests
     }
 
     [Fact]
-    public async Task 通信を確かめる入口は結果を画面用の文にして出す()
+    public void 確認先の誤りはその場に出して保存しない()
     {
         using var test = TestWorkspace.Create();
-        var report = new Kado.Presentation.Update.ConnectionProbeReport(
-        [
-            new("更新の一覧（Atom）", true, "12KBを受け取りました"),
-            new("リリース情報（API）", false, "HTTP 403 Forbidden、問い合わせ回数の上限"),
-            new("配布ファイルの置き場", true, "256KBを受け取りました"),
-        ]);
+        var settings = new AppSettings(test.Workspace.Settings);
+        var vm = new SettingsViewModel(settings);
 
-        var vm = new SettingsViewModel(
-            new AppSettings(test.Workspace.Settings), checkUpdateConnection: () => Task.FromResult(report));
+        vm.UpdateSourceText = @"\\server\tools\Kado";
+        Assert.Null(vm.UpdateSourceError);
 
-        Assert.Null(vm.ConnectionCheckText);   // 押す前は何も出さない
-
-        vm.CheckUpdateConnectionCommand!.Execute(null);
-
-        // AsyncRelayCommand は async void。走り終わるのを待つ
-        for (var i = 0; i < 100 && vm.CheckUpdateConnectionCommand.IsRunning; i++) await Task.Delay(20);
-
-        Assert.Contains("HTTP 403 Forbidden", vm.ConnectionCheckText, StringComparison.Ordinal);
-        Assert.Contains("成功", vm.ConnectionCheckText, StringComparison.Ordinal);
+        vm.UpdateSourceText = "http://intra.example.com/";
+        Assert.NotNull(vm.UpdateSourceError);
+        Assert.Equal(@"\\server\tools\Kado", settings.UpdateSource);
     }
 
     [Fact]
-    public void 通信の試験が渡されなければ押せない()
+    public void 管理者の設定があれば表示して変えられなくする()
     {
         using var test = TestWorkspace.Create();
-        var vm = new SettingsViewModel(new AppSettings(test.Workspace.Settings));
+        var policy = new Kado.Presentation.Update.UpdatePolicy(@"C:\kado", false, false);
+        var vm = new SettingsViewModel(new AppSettings(test.Workspace.Settings), updatePolicy: policy);
 
-        Assert.Null(vm.CheckUpdateConnectionCommand);
+        Assert.False(vm.IsUpdateSourceEditable);
+        Assert.False(vm.IsUpdateCheckEditable);
+        Assert.False(vm.CheckForUpdateOnStartup);
+        Assert.Equal(@"C:\kado", vm.UpdateSourceText);
+        Assert.NotNull(vm.UpdatePolicyNote);
+    }
+
+    [Fact]
+    public void 旧版の設定を引き継ぎ_控えは一度だけ読む()
+    {
+        using var test = TestWorkspace.Create();
+        test.Workspace.Settings.Set("update.check_on_startup", "false");
+        test.Workspace.Settings.Set("update.auto", "true");
+        test.Workspace.Settings.Set("update.applied", "{\"Tag\":\"v1.4.0\"}");
+
+        var settings = new AppSettings(test.Workspace.Settings);
+
+        Assert.False(settings.CheckForUpdateOnStartup);
+        Assert.Equal("v1.4.0", settings.TakeLegacyUpdateRecord());
+        Assert.Null(settings.TakeLegacyUpdateRecord());
     }
 
     [Fact]

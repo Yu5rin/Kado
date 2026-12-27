@@ -291,14 +291,6 @@ public class OperabilityWiringTests
     }
 
     [Fact]
-    public void 自動更新は打ちかけの文字を見て入れ替えを待つ()
-    {
-        var state = Slice(App, "private AutoUpdateState BuildAutoUpdateState", "private void LogAutoUpdateWait");
-
-        Assert.Contains("HasDraftInput: main?.HasDraftInput == true", state, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void 同期の右クリックは警告が無ければ出さない()
     {
         var xaml = WithoutComments(MainXaml);
@@ -565,4 +557,17 @@ public class OperabilityWiringTests
 
         throw new DirectoryNotFoundException("src が見つかりません。");
     }
+    [Fact]
+    public void 更新は打ちかけと編集中の画面を確かめてから始める()
+    {
+        var source = App;
+        var install = source[source.IndexOf("private async Task InstallUpdateAsync", StringComparison.Ordinal)..];
+
+        var ask = install.IndexOf("ConfirmWindow.Ask(", StringComparison.Ordinal);
+        var download = install.IndexOf("DownloadAsync(release)", StringComparison.Ordinal);
+
+        Assert.True(ask >= 0 && ask < download, "ダウンロードの前に確かめること");
+        Assert.Contains("UnsavedInput() != unsaved", install, StringComparison.Ordinal);
+    }
+
 }

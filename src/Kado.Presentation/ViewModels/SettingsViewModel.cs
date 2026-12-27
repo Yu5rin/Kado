@@ -64,7 +64,8 @@ public sealed class SettingsViewModel : ObservableObject
         Infrastructure.RelayCommand? restore = null,
         Infrastructure.RelayCommand? importGoogleClient = null,
         Infrastructure.AsyncRelayCommand? checkForUpdate = null,
-        Func<Task<Update.ConnectionProbeReport>>? checkUpdateConnection = null,
+        Update.UpdatePolicy? updatePolicy = null,
+        Infrastructure.RelayCommand? openLogFolder = null,
         SettingsCategory category = SettingsCategory.Startup,
         IStatusSource? status = null)
     {
@@ -93,12 +94,9 @@ public sealed class SettingsViewModel : ObservableObject
         CheckForUpdateCommand = checkForUpdate;
 
         // 渡されなければ押せない（null のコマンドは、バインドしたボタンを無効にする）
-        CheckUpdateConnectionCommand = checkUpdateConnection is null
-            ? null
-            : new Infrastructure.AsyncRelayCommand(
-                () => RunConnectionCheckAsync(checkUpdateConnection),
-                onError: ex => ConnectionCheckText =
-                    "通信を確かめられませんでした。" + Update.UpdateFailure.Reason(ex));
+        _updatePolicy = updatePolicy;
+        OpenLogFolderCommand = openLogFolder;
+        _updateSourceText = updatePolicy?.Source ?? settings.UpdateSource;
 
         TestNotifyCommand = new Infrastructure.RelayCommand(TestNotify);
         OpenCrashLogCommand = new Infrastructure.RelayCommand(OpenCrashLog, () => HasCrashLog);
@@ -170,38 +168,62 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>更新を確かめる。⚙メニューから「Kado について」節へ移した。</summary>
     public Infrastructure.AsyncRelayCommand? CheckForUpdateCommand { get; }
 
+private readonly Update.UpdatePolicy? _updatePolicy;
+    private string _updateSourceText = string.Empty;
+    private string? _updateSourceError;
+
+    /// <summary>ログのフォルダを開く。</summary>
+    public Infrastructure.RelayCommand? OpenLogFolderCommand { get; }
+
     /// <summary>
-    /// 更新の通信を試す。「Kado について」の「うまく更新できないとき」に置く。
-    /// <para>
-    /// <b>最新版でも押せる</b>のが要点。診断できる版を入れた時点で最新版になり、更新するものが
-    /// 無くなって、ダウンロードを試す手段が消えてしまうため。
-    /// </para>
+    /// 更新の確認先。読めない値は、その場に理由を出して保存しない。
     /// </summary>
-    public Infrastructure.AsyncRelayCommand? CheckUpdateConnectionCommand { get; }
-
-    private string? _connectionCheckText;
-
-    /// <summary>通信の試験の結果。試す前は null。</summary>
-    public string? ConnectionCheckText
+    public string UpdateSourceText
     {
-        get => _connectionCheckText;
-        private set
+        get => _updateSourceText;
+        set
         {
-            if (_connectionCheckText == value) return;
+            var text = value?.Trim() ?? string.Empty;
+            _updateSourceText = text;
 
-            _connectionCheckText = value;
-            Raise(nameof(ConnectionCheckText));
+            try
+            {
+                Update.UpdateSource.Parse(text);
+                UpdateSourceError = null;
+                if (IsUpdateSourceEditable) _settings.UpdateSource = text;
+            }
+            catch (ArgumentException ex)
+            {
+                UpdateSourceError = ex.Message;
+            }
+
+            Raise(nameof(UpdateSourceText));
         }
     }
 
-    private async Task RunConnectionCheckAsync(Func<Task<Update.ConnectionProbeReport>> probe)
+    public string? UpdateSourceError
     {
-        ConnectionCheckText = "確かめています…（30秒ほどかかることがあります）";
+        get => _updateSourceError;
+        private set
+        {
+            if (_updateSourceError == value) return;
 
-        var report = await probe().ConfigureAwait(true);
-
-        ConnectionCheckText = report.ToDisplayText();
+            _updateSourceError = value;
+            Raise(nameof(UpdateSourceError));
+        }
     }
+
+    public bool IsUpdateSourceEditable => _updatePolicy is not { Disabled: true } && _updatePolicy?.Source is null;
+
+    public bool IsUpdateCheckEditable => _updatePolicy is not { Disabled: true } && _updatePolicy?.CheckOnStartup is null;
+
+    /// <summary>管理者の設定があるときの断り。無ければ null。</summary>
+    public string? UpdatePolicyNote => _updatePolicy switch
+    {
+        null => null,
+        { Disabled: true } => $"管理者の設定（{Update.UpdatePolicy.FileName}）で更新が止められているか、設定ファイルを読めません。",
+        _ => $"一部の項目は管理者の設定（{Update.UpdatePolicy.FileName}）で決められています。",
+    };
 
     /// <summary>
     /// 試しに1つ出してみる。
@@ -588,28 +610,12 @@ public sealed class SettingsViewModel : ObservableObject
     /// </summary>
     public bool CheckForUpdateOnStartup
     {
-        get => _settings.CheckForUpdateOnStartup;
+        get => _updatePolicy is { Disabled: true } ? false : _updatePolicy?.CheckOnStartup ?? _settings.CheckForUpdateOnStartup;
         set
         {
             if (_settings.CheckForUpdateOnStartup == value) return;
 
             _settings.CheckForUpdateOnStartup = value;
-            Raise();
-        }
-    }
-
-    /// <summary>
-    /// 新しい版が見つかったら、裏で落として、手が空いたときに自動で入れ替えるか。
-    /// <para>切ると、通知と更新の窓だけになる。</para>
-    /// </summary>
-    public bool AutoUpdate
-    {
-        get => _settings.AutoUpdate;
-        set
-        {
-            if (_settings.AutoUpdate == value) return;
-
-            _settings.AutoUpdate = value;
             Raise();
         }
     }

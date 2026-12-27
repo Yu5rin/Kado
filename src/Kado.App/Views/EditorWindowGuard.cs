@@ -14,6 +14,12 @@ namespace Kado.App.Views;
 /// </summary>
 internal static class EditorWindowGuard
 {
+    private static readonly List<(Window Window, Func<bool> IsDirty)> Open = [];
+
+    /// <summary>開いている編集画面のうち、保存していない内容があるものの見出し。</summary>
+    internal static IEnumerable<string> DirtyTitles() =>
+        Open.Where(o => o.IsDirty()).Select(o => o.Window.Title);
+
     /// <summary>
     /// 日付欄（<c>DatePicker</c>）に打ちかけの文字を確定させる。
     /// <para>
@@ -42,6 +48,10 @@ internal static class EditorWindowGuard
     /// <param name="save">保存を試みる。保存できなければ何もしない（各画面の <c>Save</c>）。</param>
     internal static void Attach(Window window, Func<bool> isDirty, Func<bool> isDeleted, Action save)
     {
+        var entry = (window, isDirty);
+        Open.Add(entry);
+        window.Closed += (_, _) => Open.Remove(entry);
+
         window.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.Control) return;

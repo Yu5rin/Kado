@@ -165,32 +165,18 @@ public class NetworkWiringTests
     {
         var gate = Slice(App, "private void CheckForUpdateInBackgroundIfDue", "private async Task CheckForUpdateQuietlyAsync");
 
-        Assert.Contains("CheckForUpdateOnStartup: true", gate, StringComparison.Ordinal);
+        Assert.Contains("!ChecksUpdateAutomatically()", gate, StringComparison.Ordinal);
         Assert.Contains("_updateSchedule.IsDue(", gate, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void 静かな確認は更新の窓を勝手に開かない()
+    public void 静かな確認は小窓も知らせも出さず帯だけを出す()
     {
-        var quiet = Slice(App, "private async Task CheckForUpdateQuietlyAsync", "private void AnnounceUpdate");
+        var quiet = Slice(App, "private async Task CheckForUpdateQuietlyAsync", "private void ShowUpdateBanner");
 
-        // 窓を開くのは、通知を押されたとき（OnUpdateBalloonClicked）だけ
-        Assert.DoesNotContain("ShowUpdateWindow(", quiet, StringComparison.Ordinal);
-        Assert.DoesNotContain("new UpdateWindow", quiet, StringComparison.Ordinal);
-        Assert.Contains("AnnounceUpdate(result.Info!)", quiet, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void 通知を押すと更新の窓を開く()
-    {
-        Assert.Contains("_tray.BalloonClicked += (_, _) => Dispatcher.Invoke(OnUpdateBalloonClicked)", App, StringComparison.Ordinal);
-
-        var tray = Read("Kado.App/Shell/TrayIcon.cs");
-        Assert.Contains("NIN_BALLOONUSERCLICK", tray, StringComparison.Ordinal);
-        Assert.Contains("BalloonClicked?.Invoke", tray, StringComparison.Ordinal);
-
-        var click = Slice(App, "private void OnUpdateBalloonClicked", "private void ShowUpdateFailure");
-        Assert.Contains("ShowUpdateWindow(info)", click, StringComparison.Ordinal);
+        Assert.DoesNotContain("UpdateWindow", quiet, StringComparison.Ordinal);
+        Assert.DoesNotContain("ToastWindow", quiet, StringComparison.Ordinal);
+        Assert.Contains("ShowUpdateBanner(check)", quiet, StringComparison.Ordinal);
     }
 
     private static string Slice(string source, string start, string end)

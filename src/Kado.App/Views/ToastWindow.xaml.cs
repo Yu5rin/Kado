@@ -25,7 +25,10 @@ public partial class ToastWindow : Window
 
         // 読んでいるあいだは消さない
         MouseEnter += (_, _) => _life.Stop();
-        MouseLeave += (_, _) => _life.Start();
+        MouseLeave += (_, _) =>
+        {
+            if (!_persistent) _life.Start();
+        };
 
         TitleText.Text = title;
         MessageText.Text = message;
@@ -35,7 +38,7 @@ public partial class ToastWindow : Window
         Loaded += (_, _) =>
         {
             Place();
-            _life.Start();
+            if (!_persistent) _life.Start();
         };
 
         // 高さは中身で決まる。決まってから置き直さないと、画面の外にはみ出す
@@ -56,7 +59,7 @@ public partial class ToastWindow : Window
     public static void Show(string title, string message, bool withSound = true, DateOnly? date = null)
     {
         // 古いものから引っ込める。積み上がると画面が埋まる
-        while (Shown.Count >= MaxShown) Shown[0].Close();
+        while (Shown.Count >= MaxShown && Shown.FirstOrDefault(t => !t._persistent) is { } oldest) oldest.Close();
 
         var toast = new ToastWindow(title, message, date);
         Shown.Add(toast);
@@ -85,6 +88,19 @@ public partial class ToastWindow : Window
             // 鳴らせなくても知らせは出す
         }
     }
+
+    /// <summary>
+    /// 消えない知らせ（確認中の表示や、読んで閉じてもらう失敗）。閉じるのは呼んだ側か利用者。
+    /// </summary>
+    public static ToastWindow ShowPersistent(string title, string message)
+    {
+        var toast = new ToastWindow(title, message) { _persistent = true };
+        Shown.Add(toast);
+        toast.Show();
+        return toast;
+    }
+
+    private bool _persistent;
 
     /// <summary>積み上げの上限。これ以上は画面を埋めるだけ。</summary>
     public const int MaxShown = 4;
@@ -119,7 +135,8 @@ public partial class ToastWindow : Window
     {
         // Activate だけでは、トレイに入っている本体やスライド・ピン留めの本体は出てこない。
         // 2本目を起動したときと同じ App.BringToFront（ShellController.Show）を通す
-        (Application.Current as App)?.BringToFront();
+        // 失敗の知らせは読むためのもの。押しても本体は前に出さず、閉じるだけ
+        if (!_persistent) (Application.Current as App)?.BringToFront();
 
         // 知らせた日を選んで、右パネルにその予定を出す
         if (_date is { } day

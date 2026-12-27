@@ -60,6 +60,10 @@ jobs:
               $version = '0.0.0-dev'
             }
           }
+          # タグは vX.Y.Z だけ。配った版の更新は、この形のタグと版しか読まない
+          if ('${{ github.ref_type }}' -eq 'tag' -and '${{ github.ref_name }}' -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "タグは v1.2.3 の形にしてください（今は ${{ github.ref_name }}）"
+          }
           Write-Host "バージョン: $version"
           "value=$version" >> $env:GITHUB_OUTPUT
 
@@ -136,19 +140,16 @@ jobs:
       # 自動生成の本文（--generate-notes）は Full Changelog のリンクしか入らないので使わない。
       # タイトルはタグと同じ表記（v1.0.5 など）にする。
       #
-      # アプリの更新の窓は、この本文を Markdown として解釈せず文字のまま出す。
-      # SHA256 の照合は本文ではなく、GitHub がファイルごとに持つ digest を読んでいる
-      # （ReleaseFeed.ReadSha256）。本文の表は人が確かめるためのもの。
+      # アプリの更新の小窓は、releases.atom の本文から変更点だけを取り出して出す。
+      # 照合は添付の .sha256 を使う（1.3.x までの版は GitHub の API の digest）。表は人が確かめるためのもの。
       - name: Releases に上げる
         if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # このファイル名は、アプリの更新が API を使わずに URL を組み立てるときにも使う
-          # （UpdateLinks.BuildAssetFileName）。GitHub の API は回数の上限で断られることがあり、
-          # そのとき更新はこの名前だけが頼り。変えるなら UpdateLinks も直す
-          # （UpdateLinksTests がこの行と突き合わせている）
+          # この名前は、アプリの更新が URL を組み立てるのに使う（UpdateSource.AssetFileName）。
+          # 配った版が当てにするので変えない（UpdateFeedTests がこの行と突き合わせている）
           $exe = "Kado-${{ steps.version.outputs.value }}-win-x64.exe"
           Copy-Item publish/Kado.App.exe $exe
           $zip = '${{ steps.package.outputs.asset }}'
@@ -165,6 +166,18 @@ jobs:
             $sha = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
             "| $file | $size | ``$sha`` |"
           }
+
+          # 配布物の exe の版が、タグと同じか確かめる（食い違うと、更新のあとも「新しい版」が出続ける）
+          $built = (Get-Item $exe).VersionInfo.FileVersion
+          if (-not $built.StartsWith("${{ steps.version.outputs.value }}.")) { throw "exe の版（$built）がタグと違います" }
+
+          # 照合値ファイル。更新はこれが取れて一致するときだけ入れ替える。書式は sha256sum と同じ1行
+          $digest = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $PWD "$exe.sha256"), "$digest  $exe`n")
+
+          # 共有フォルダや社内の Web サーバーから配るための latest.json
+          $manifest = [ordered]@{ version = '${{ steps.version.outputs.value }}'; file = $exe; sha256 = $digest; notes = '' }
+          [IO.File]::WriteAllText((Join-Path $PWD 'latest.json'), ($manifest | ConvertTo-Json) + "`n")
 
           $lines = @(
             '## 変更点'
@@ -184,7 +197,8 @@ jobs:
           # 下書き（--draft）で作り、「変更点」を書き入れてから公開する。本文は更新の窓にそのまま
           # 出るため、即時公開だと公開から書き換えまでの間に「(ここに書く)」が利用者に見えていた。
           # 下書きは releases/latest に出ないので、公開するまで自動更新の対象にならない。
-          gh release create '${{ github.ref_name }}' $exe $zip `
+          # 並びの先頭の .exe を、1.3.x までの更新が落とす。exe を最初に置く
+          gh release create '${{ github.ref_name }}' $exe $zip "$exe.sha256" latest.json `
             --draft `
             --title '${{ github.ref_name }}' `
             --notes-file release-notes.md

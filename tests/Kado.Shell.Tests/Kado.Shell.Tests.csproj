@@ -49,6 +49,7 @@
     <Compile Include="..\..\src\Kado.App\Shell\WorkAreaMarker.cs" Link="Shell\WorkAreaMarker.cs" />
     <!-- 落ちる・使えなくなる筋を塞ぐ部品のうち、WPF に触れない判断だけを切り出したもの -->
     <Compile Include="..\..\src\Kado.App\Update\ExecutableSwap.cs" Link="Update\ExecutableSwap.cs" />
+    <Compile Include="..\..\src\Kado.App\Update\StartConfirmation.cs" Link="Update\StartConfirmation.cs" />
     <Compile Include="..\..\src\Kado.App\ActivationPipe.cs" Link="ActivationPipe.cs" />
     <Compile Include="..\..\src\Kado.App\StartupArguments.cs" Link="StartupArguments.cs" />
     <Compile Include="..\..\src\Kado.App\Shell\TrayPolicy.cs" Link="Shell\TrayPolicy.cs" />

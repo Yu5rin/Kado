@@ -553,54 +553,6 @@ public class OperabilityTests
     }
 
     // ------------------------------------------------------------------
-    // 自動更新は、打ちかけの文字があるあいだは入れ替えない
-    // ------------------------------------------------------------------
-
-    [Fact]
-    public void 打ちかけの文字があるあいだは入れ替えを待つ()
-    {
-        var state = new AutoUpdateState(
-            Enabled: true, HasStaged: true, Busy: false, OtherWindowOpen: false, ModalDialogOpen: false,
-            MenuOrPopupOpen: false, DragInProgress: false, SyncRunning: false,
-            IdleFor: TimeSpan.FromMinutes(30), HasDraftInput: true);
-
-        Assert.Equal(AutoUpdateWait.DraftInput, AutoUpdatePolicy.Wait(state));
-        Assert.False(AutoUpdatePolicy.CanApplyNow(state));
-        Assert.Contains("打ちかけ", AutoUpdatePolicy.Describe(AutoUpdateWait.DraftInput));
-    }
-
-    [Fact]
-    public void 打ちかけが無ければ_これまでどおり入れ替えてよい()
-    {
-        var state = new AutoUpdateState(
-            Enabled: true, HasStaged: true, Busy: false, OtherWindowOpen: false, ModalDialogOpen: false,
-            MenuOrPopupOpen: false, DragInProgress: false, SyncRunning: false,
-            IdleFor: TimeSpan.FromMinutes(30));
-
-        Assert.Equal(AutoUpdateWait.None, AutoUpdatePolicy.Wait(state));
-    }
-
-    [Fact]
-    public void クイック入力か検索に文字があれば打ちかけとみなす()
-    {
-        using var test = TestWorkspace.Create();
-        var main = new MainViewModel(test.Workspace, Today);
-        Assert.False(main.HasDraftInput);
-
-        main.QuickText = "明日15時 打合せ";
-        Assert.True(main.HasDraftInput);
-
-        main.QuickText = "   ";
-        Assert.False(main.HasDraftInput);
-
-        main.SearchText = "会議";
-        Assert.True(main.HasDraftInput);
-
-        main.SearchText = string.Empty;
-        Assert.False(main.HasDraftInput);
-    }
-
-    // ------------------------------------------------------------------
     // メニューのコマンドがそろっている
     // ------------------------------------------------------------------
 

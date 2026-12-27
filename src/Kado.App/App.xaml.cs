@@ -50,6 +50,9 @@ public partial class App : Application
 
     private GoogleConnection? _google;
     private SingleInstance? _instance;
+
+    /// <summary>更新の引き継ぎで起動されたときの、いままでの版と合図の名前。合図を出したら null。</summary>
+    private (string From, string Signal)? _handoff;
     private BackgroundSync? _background;
     private UpdateService? _updater;
 
@@ -59,50 +62,14 @@ public partial class App : Application
     /// <summary>確認の時期が来ているかを、30分ごとに見る。確認そのものは <see cref="_updateSchedule"/> が決める。</summary>
     private DispatcherTimer? _updatePoll;
 
-    /// <summary>トレイの通知・状態行で知らせた、まだ更新していない版。通知を押したら、この版の更新の窓を開く。</summary>
-    private UpdateInfo? _announcedUpdate;
+    /// <summary>直近の確認で見つかった、まだ入れていない版。</summary>
+    private UpdateCheck? _availableUpdate;
 
-    /// <summary>更新の窓を開いている最中か。重ねて開かない。</summary>
-    private bool _updateWindowOpen;
+    /// <summary>手で押した確認の最中か（二重に走らせない）。</summary>
+    private bool _checkingUpdate;
 
-    /// <summary>自動更新の段取り（入れ替え待ちの控えと、各段階の記録）。</summary>
-    private AutoUpdater? _autoUpdater;
-
-    /// <summary>手が空いたかを1分おきに見回る。入れ替えてよいかの判断は <see cref="AutoUpdatePolicy"/>。</summary>
-    private DispatcherTimer? _autoUpdatePatrol;
-
-    /// <summary>裏で落としている最中か（重ねて落とさない・落としている間は入れ替えない）。</summary>
-    private bool _autoStaging;
-
-    /// <summary>入れ替えを始めた最中か（見回りが重ならないように）。</summary>
-    private bool _autoApplying;
-
-    /// <summary>入れ替えを待たせている理由の、前回記録したもの。同じ理由を毎分書かないため。</summary>
-    private AutoUpdateWait? _lastAutoWait;
-
-    /// <summary>更新後の最初の起動で知らせた、更新した版。知らせを押したら、変更点の窓を開く。</summary>
-    private StagedUpdate? _updatedNotice;
-
-    /// <summary>最後に出したトレイのバルーンが何の知らせか。押されたときの行き先を決める。</summary>
-    private enum BalloonTarget { None, UpdateAvailable, Updated }
-
-    private BalloonTarget _balloonTarget;
-
-    /// <summary>
-    /// 新しい版を見に行く先。
-    /// <para>
-    /// リポジトリは公開しているので、認証なしで読める。読めなかったとき（通信できない、
-    /// 公開済みのリリースが無いなど）は <see cref="UpdateCheckStatus.Failed"/> になり、
-    /// 起動時の確認なら黙って見送る（アプリの動きには差し支えない。理由は shell.log に残る）。
-    /// </para>
-    /// <para>
-    /// 実際に見に行くのは、ここから組み立てる Atom フィード（<c>github.com/.../releases.atom</c>）が先。
-    /// この URL は API の回数上限（未認証は1時間60回、同じ出口の IP で共有）を受けるので、
-    /// 新しい版があるときだけ使う（<see cref="UpdateChecker"/>）。
-    /// </para>
-    /// </summary>
-    private const string UpdateApiUrl =
-        "https://api.github.com/repos/Yu5rin/Kado/releases/latest";
+    /// <summary>新しい版へ引き継いでいる最中か。このあいだは、2本目の起動で本体を前に出さない。</summary>
+    private bool _handingOff;
 
     private AppSettings? _settings;
     private Shell.ShellController? _shellController;
@@ -146,14 +113,20 @@ public partial class App : Application
         // 「すでに起動しています」で即座に終わり、更新したのに（復元したのに）起動しないように見える
         var waitsForPrevious = StartupArguments.WaitsForPreviousProcess(e.Args);
 
+        // 更新の引き継ぎで起動された。旧版は「起動できた」の合図を受けるまで終わらず、錠も持ったまま
+        _handoff = StartupArguments.Handoff(e.Args);
+
         // 2本動くと同期が壊れる。同じデータベースを開き、同じカレンダーへ書き戻すため
-        _instance = SingleInstance.TryAcquire(waitsForPrevious ? StartupArguments.PreviousProcessWait : TimeSpan.Zero);
-        if (_instance is null)
+        if (_handoff is null)
         {
-            // すでに動いているほうを前に出して、こちらは静かに終わる
-            SingleInstance.AskRunningInstanceToShow();
-            Shutdown();
-            return;
+            _instance = SingleInstance.TryAcquire(waitsForPrevious ? StartupArguments.PreviousProcessWait : TimeSpan.Zero);
+            if (_instance is null)
+            {
+                // すでに動いているほうを前に出して、こちらは静かに終わる
+                SingleInstance.AskRunningInstanceToShow();
+                Shutdown();
+                return;
+            }
         }
 
         // 保存先を決める。初回だけ、従来の場所（%LOCALAPPDATA%\Kado）からの引っ越しも行う。
@@ -178,7 +151,7 @@ public partial class App : Application
             }
             else
             {
-                _instance.Dispose();
+                _instance?.Dispose();
                 Shutdown(1);
             }
 
@@ -187,7 +160,7 @@ public partial class App : Application
 
         // 2本目の起動の合図は、できるだけ早く受け付ける。データベースを開く・案内を出す・窓を作る
         // あいだに2本目を起動されても、前に出てこないままにしない（窓がまだ無ければ何もしない）
-        _instance.ListenForActivation(() => Dispatcher.InvokeAsync(BringToFront));
+        _instance?.ListenForActivation(() => Dispatcher.InvokeAsync(BringToFront));
 
         // 拾わないと OS の「動作を停止しました」だけが出て、理由が何も残らない。
         //
@@ -303,15 +276,8 @@ public partial class App : Application
         // 配色が「自動」のときは、Windows の明暗の切り替えにも追随する
         WatchSystemTheme();
 
-        // 更新の仕組み。起動の最初の入れ替え（下）が使うので、窓を作る前に作る。
-        // 更新の確認・ダウンロードの各段階は shell.log に1行ずつ残す（会社のネットワークで
-        // だけ更新できない、という報告を、理由まで追えるようにするため）
-        _updater = StartupTrace.Measure(
-            "UpdateService構築", () => new UpdateService(UpdateApiUrl, Shell.ShellDiagnosticsLog.Write));
-        _autoUpdater = new AutoUpdater(_updater, settings, Shell.ShellDiagnosticsLog.Write);
-
-        // 前回の終了までに落としてあった新しい版があれば、メインウィンドウを出す前に入れ替えて起動し直す
-        if (StartupTrace.Measure("自動更新(起動時の入れ替え)", ApplyStagedUpdateAtStartup)) return;
+        // 更新の確認・ダウンロード・入れ替えの各段階は shell.log に残す
+        _updater = StartupTrace.Measure("UpdateService構築", () => new UpdateService(Shell.ShellDiagnosticsLog.Write));
 
         try
         {
@@ -480,7 +446,8 @@ public partial class App : Application
             }
 
             // 更新したあとの最初の起動なら、一度だけ知らせる（トレイのアイコンができたあとに回す）
-            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, AnnounceUpdatedIfAny);
+            var args = e.Args;
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => AnnounceUpdateResult(args));
 
             // exe と data をまとめて別の場所へ移したとき、自動起動の登録は元の場所を指したまま。
             // 自動起動が有効なときだけ、いまの場所に書き直す（無効なら何もしない）
@@ -524,13 +491,18 @@ public partial class App : Application
             // あとに回る。CleanupOldFiles は他の起動処理を待たない独立した後片付けで、
             // 何かの前提になっていない（_updater フィールド自体はここで先に作っておく）
             // （_updater は窓を作る前に作ってある）
-            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => _updater.CleanupOldFiles());
+            // 引き継ぎで起動したときは、合図を出すまで旧版の退避（.old）を消さない（戻せなくなる）
+            if (_handoff is null)
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => _updater.CleanupLeftovers());
+            }
 
             // 裏でも静かに同期する。押し忘れても、開いている間は追いついていく
             if (window.DataContext is MainViewModel main)
             {
-                main.CheckForUpdate = () => CheckForUpdateAsync(showWhenLatest: true);
-                main.CheckUpdateConnection = () => _updater!.ProbeConnectionAsync();
+                main.CheckForUpdate = CheckForUpdateManuallyAsync;
+                main.LoadUpdatePolicy = UpdateService.LoadPolicy;
+                main.OpenLogFolder = () => OpenPage(DataLocation.Directory);
 
                 // バックアップの書き出し・復元の口を結ぶ。ここを結ばないと、⚙メニューの
                 // 「バックアップ」は常に「この画面からは書き出せません」を返し、
@@ -564,24 +536,24 @@ public partial class App : Application
 
             StartupTrace.Mark("同期の準備後");
 
-            // 起動したときに一度だけ確かめる。最新なら何も出さない。
-            // 設定で切れる（⚙メニューからの手動確認はこの設定に関わらず動く。
-            // main.CheckForUpdate 経由で呼ぶほうなので、ここでは分岐しない）
-            if (settings.CheckForUpdateOnStartup)
+            // 起動したときに一度だけ、静かに確かめる（見つかっても小窓は出さず、上の帯に知らせるだけ）。
+            // 更新した直後の起動では確かめない。手で押す確認は、この設定に関わらず動く
+            var justUpdated = _handoff is not null
+                              || e.Args.Contains(StartupArguments.AfterUpdate)
+                              || e.Args.Contains(StartupArguments.UpdateFailed);
+            if (justUpdated || ChecksUpdateAutomatically())
             {
-                // 通信そのものは別スレッドで走る（UpdateService.CheckAsync）。
-                // ここで測るのは、呼び出しが画面のスレッドを止めた時間
-                StartupTrace.Measure("更新の確認(開始)", () => { _ = CheckForUpdateAsync(showWhenLatest: false); });
-
-                // 起動時の確認を起点に、24時間ごとの確認を数え始める
+                if (!justUpdated) _ = CheckForUpdateQuietlyAsync();
                 _updateSchedule.MarkChecked(DateTime.Now);
             }
 
             // 常駐しているあいだも、1日1回、静かに確かめる（設定で切っていれば何もしない）
             StartUpdatePolling();
 
-            // 落としてある新しい版を、手が空いたときに入れ替える見回り
-            StartAutoUpdatePatrol();
+            if (_handoff is not null)
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, CompleteHandoff);
+            }
 
             StartupTrace.Measure("WatchForResume", () => WatchForResume(window));
             StartupTrace.Mark("OnStartup終了");
@@ -639,350 +611,22 @@ public partial class App : Application
         File.Move(CrashLogPath, previous);
     }
 
-    /// <summary>
-    /// 新しい版があるか確かめ、あれば案内する。
-    /// <para>
-    /// <paramref name="showWhenLatest"/> が false なら、最新のとき・確認中で始められ
-    /// なかったときは何も出さない。起動のたびに「最新です」と言われても邪魔なだけ。
-    /// </para>
-    /// <para>
-    /// 起動直後の裏の確認と、押しての確認が重なることがある。以前は2本目が
-    /// <c>null</c> を受け取って「最新です」と誤って言っていたので、4状態
-    /// （<see cref="UpdateCheckStatus"/>）を区別して扱う。
-    /// </para>
-    /// </summary>
-    private async Task CheckForUpdateAsync(bool showWhenLatest)
-    {
-        if (_updater is null) return;
-
-        // 押して確かめたときは、待っていることが分かるようにする
-        if (showWhenLatest) Mouse.OverrideCursor = Cursors.Wait;
-
-        UpdateCheckResult result;
-        try
-        {
-            result = await _updater.CheckAsync().ConfigureAwait(true);
-        }
-        finally
-        {
-            // 待機カーソルは、通信を待つあいだだけ。結果の窓やメッセージを出す前に戻す。
-            // 更新の窓（ShowDialog）が閉じるまで残ると、窓の上で砂時計のままになる
-            if (showWhenLatest) Mouse.OverrideCursor = null;
-        }
-
-        switch (result.Status)
-        {
-            case UpdateCheckStatus.AlreadyChecking:
-                if (showWhenLatest)
-                {
-                    MessageBox.Show(
-                        MainWindow,
-                        "いま確認しています。少し待ってからもう一度お試しください。",
-                        "Kado", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-
-                return;
-
-            case UpdateCheckStatus.Failed:
-                // 起動時の確認は黙って見送る（理由は shell.log に残っている）
-                if (showWhenLatest) ShowUpdateFailure(result.Failure);
-
-                return;
-
-            case UpdateCheckStatus.UpToDate:
-                if (showWhenLatest)
-                {
-                    MessageBox.Show(
-                        MainWindow,
-                        $"お使いの {UpdateService.CurrentVersion} が最新です。",
-                        "Kado", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-
-                return;
-
-            case UpdateCheckStatus.UpdateAvailable:
-                // 起動時の確認は、自動更新が入っていれば裏で落として入れ替え待ちにする（窓は出さない）。
-                // 押しての確認は、これまでどおり更新の窓（落としてあれば、窓がその控えを使う）
-                if (!showWhenLatest && await TryStageInBackgroundAsync(result.Info!).ConfigureAwait(true)) return;
-
-                // 窓で知らせた版は、常駐中の確認でもう一度通知しない（同じ版で何度も出さない）
-                _announcedUpdate = result.Info;
-                ShowUpdateWindow(result.Info!);
-                return;
-        }
-    }
-
-    /// <summary>
-    /// 更新の窓を出す。重ねては開かない（起動時の確認・押しての確認・通知を押したときが、近い時刻に重なりうる）。
-    /// </summary>
-    private void ShowUpdateWindow(UpdateInfo info)
-    {
-        if (_updater is null || _autoUpdater is null || _updateWindowOpen) return;
-
-        _updateWindowOpen = true;
-        try
-        {
-            new UpdateWindow(_updater, _autoUpdater, info, () => Shutdown()) { Owner = MainWindow }.ShowDialog();
-        }
-        finally
-        {
-            _updateWindowOpen = false;
-        }
-    }
-
     // ------------------------------------------------------------------
-    // 自動更新（裏で落とす → 手が空いたときに入れ替える／次の起動の最初に入れ替える）
-    // ------------------------------------------------------------------
-
-    /// <summary>
-    /// 起動の最初（メインウィンドウを出す前）に、落としてある新しい版へ入れ替えて起動し直す。
-    /// <para>
-    /// 控えが無い・ファイルが無い・SHA256 が合わない・控えの版がいまの版以下、のときは控えを捨てて、
-    /// 普通に起動する（<see cref="AutoUpdater.TakeStagedForStartup"/>）。入れ替えに失敗したときも元の版へ
-    /// 戻してあるので（<see cref="ExecutableSwap"/>）、そのまま普通に起動する。
-    /// </para>
-    /// <para>
-    /// Windows のサインアウト・シャットダウンで終わるときは、終了の側では何もしない。入れ替えは
-    /// 「次の起動の最初」にだけ行うので、<see cref="Shell.SessionEndWatcher"/> の流れを邪魔しない。
-    /// </para>
-    /// </summary>
-    /// <returns>入れ替えて、新しいほうを起動した（このプロセスは終わる）。</returns>
-    private bool ApplyStagedUpdateAtStartup()
-    {
-        if (_autoUpdater is null) return false;
-
-        try
-        {
-            if (_autoUpdater.TakeStagedForStartup() is not { } staged) return false;
-
-            var result = _autoUpdater.ApplySync(staged);
-            if (!result.Succeeded)
-            {
-                NotifyIfRollbackFailed(result);
-                return false;
-            }
-
-            // 新しいほうがもう立ち上がって、こちらが終わるのを待っている
-            Shutdown();
-            return true;
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // 更新できないことは、起動できない理由にならない
-            Shell.ShellDiagnosticsLog.Write($"自動更新: 起動時の入れ替えで想定外の失敗。{Kado.Core.Net.NetworkDiagnostics.Summarize(ex)}");
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// 見つけた新しい版を、自動更新が入っていれば裏で落として入れ替え待ちにする（UI は止めない）。
-    /// </summary>
-    /// <returns>
-    /// 入れ替え待ちにした（またはもう控えてある・別の呼び出しが落としている）。true のときは、呼んだ側が
-    /// 通知や窓を出さない。false のときは、これまでどおりの通知や窓にする
-    /// （設定で切っている・SHA256 が取れない・落とせなかった、など）。
-    /// </returns>
-    private async Task<bool> TryStageInBackgroundAsync(UpdateInfo info)
-    {
-        if (_autoUpdater is null || _leaving || _settings is not { AutoUpdate: true }) return false;
-
-        // 別の確認が落としている最中。その結果に任せる
-        if (_autoStaging) return true;
-
-        _autoStaging = true;
-        try
-        {
-            return await _autoUpdater.TryStageAsync(info).ConfigureAwait(true);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            Shell.ShellDiagnosticsLog.Write($"自動更新: 落とす処理で想定外の失敗。{Kado.Core.Net.NetworkDiagnostics.Summarize(ex)}");
-            return false;
-        }
-        finally
-        {
-            _autoStaging = false;
-        }
-    }
-
-    /// <summary>入れ替え待ちを、手が空いたときに入れ替えるための見回りを始める。</summary>
-    private void StartAutoUpdatePatrol()
-    {
-        _autoUpdatePatrol = new DispatcherTimer(DispatcherPriority.Background)
-        {
-            Interval = AutoUpdatePolicy.PatrolInterval,
-        };
-
-        _autoUpdatePatrol.Tick += (_, _) => _ = AutoApplyIfIdleAsync();
-        _autoUpdatePatrol.Start();
-
-        Exit += (_, _) => _autoUpdatePatrol?.Stop();
-    }
-
-    /// <summary>
-    /// 入れ替え待ちがあって、手が空いていれば、入れ替えて再起動する。
-    /// <para>
-    /// 判断は <see cref="AutoUpdatePolicy"/>。入れ替えと再起動は、手で更新するときと同じ部品
-    /// （<see cref="UpdateService"/>・<see cref="ExecutableSwap"/>）を使う。落とした70MBの照合は別スレッドで行う。
-    /// </para>
-    /// </summary>
-    private async Task AutoApplyIfIdleAsync()
-    {
-        if (_autoUpdater is null || _leaving || _autoApplying) return;
-
-        try
-        {
-            var staged = _autoUpdater.Staged;
-            var wait = AutoUpdatePolicy.Wait(BuildAutoUpdateState(staged is not null));
-
-            if (wait != AutoUpdateWait.None)
-            {
-                LogAutoUpdateWait(wait, staged);
-                return;
-            }
-
-            _autoApplying = true;
-            _lastAutoWait = null;
-
-            // 照合は70MBのハッシュ計算。画面のスレッドでは行わない
-            var verdict = await Task.Run(() => _autoUpdater.Verify(staged!)).ConfigureAwait(true);
-
-            if (verdict != StagedVerdict.Usable)
-            {
-                _autoUpdater.Discard(staged!, StagedUpdateCheck.Describe(verdict));
-                return;
-            }
-
-            // 照合のあいだに、操作が戻ったかもしれない。入れ替える直前にもう一度見る
-            var again = AutoUpdatePolicy.Wait(BuildAutoUpdateState(hasStaged: true));
-            if (again != AutoUpdateWait.None)
-            {
-                Shell.ShellDiagnosticsLog.Write(
-                    $"自動更新: {staged!.Tag} の照合は通ったが、{AutoUpdatePolicy.Describe(again)}ので見送る");
-                return;
-            }
-
-            // トレイに入っていた窓は、再起動のあとも前へ出さない
-            var keepHidden = MainWindow is { IsVisible: false } &&
-                             MainWindow.DataContext is MainViewModel { Shell.IsAtEdge: false };
-
-            var result = await _autoUpdater.ApplyAsync(staged!, keepHidden).ConfigureAwait(true);
-
-            // 新しいほうがもう立ち上がっている。こちらは速やかに終わる
-            if (result.Succeeded) Shutdown();
-            else NotifyIfRollbackFailed(result);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // 見回りは1分おきに来る。想定外でも常駐を落とさない
-            Shell.ShellDiagnosticsLog.Write($"自動更新: 見回りで想定外の失敗。{Kado.Core.Net.NetworkDiagnostics.Summarize(ex)}");
-        }
-        finally
-        {
-            _autoApplying = false;
-        }
-    }
-
-    /// <summary>
-    /// 入れ替えに失敗し、元の版へ戻すのにも失敗したときは、ログだけでなく画面にも出す。
-    /// 次の起動で exe が無くなるので、利用者が手で戻すしかない。
-    /// </summary>
-    private static void NotifyIfRollbackFailed(SwapResult result)
-    {
-        if (result.Outcome != SwapOutcome.RollbackFailed) return;
-
-        Shell.FrontMessageBox.Show(result.Message, Shell.FrontButtons.Ok, Shell.FrontIcon.Error);
-    }
-
-    /// <summary>入れ替えてよいかを決めるための、いまの状態を集める（画面のスレッドで呼ぶ）。</summary>
-    private AutoUpdateState BuildAutoUpdateState(bool hasStaged)
-    {
-        var main = MainWindow?.DataContext as MainViewModel;
-
-        // メインウィンドウ以外の窓（編集画面・設定・更新の窓など）。隠れているものは数えない
-        var otherWindow = Windows.OfType<Window>()
-            .Any(w => !ReferenceEquals(w, MainWindow) && w.IsVisible);
-
-        // メッセージボックスなど、WPF の窓として数えられないモーダルの最中は、持ち主の窓が押せない
-        var modal = false;
-        if (MainWindow is { } owner)
-        {
-            var handle = new System.Windows.Interop.WindowInteropHelper(owner).Handle;
-            modal = handle != IntPtr.Zero && !Shell.NativeMethods.IsWindowEnabled(handle);
-        }
-
-        return new AutoUpdateState(
-            Enabled: _settings is { AutoUpdate: true },
-            HasStaged: hasStaged,
-            Busy: _updateWindowOpen || _autoStaging || _leaving,
-            OtherWindowOpen: otherWindow,
-            ModalDialogOpen: modal,
-            MenuOrPopupOpen: Shell.PopupActivityHooks.Tracker.IsAnyOpen,
-            DragInProgress: Views.DragActivity.IsDragging,
-            SyncRunning: main?.Sync.IsBusy == true,
-            IdleFor: Shell.UserIdle.Current(),
-            HasDraftInput: main?.HasDraftInput == true);
-    }
-
-    /// <summary>入れ替えを待たせている理由を、変わったときだけ shell.log に書く（毎分は書かない）。</summary>
-    private void LogAutoUpdateWait(AutoUpdateWait wait, StagedUpdate? staged)
-    {
-        if (_lastAutoWait == wait) return;
-
-        _lastAutoWait = wait;
-
-        // 待っているわけではない（切っている・待ちが無い）ものは書かない
-        if (staged is null || wait is AutoUpdateWait.Disabled or AutoUpdateWait.NothingStaged) return;
-
-        Shell.ShellDiagnosticsLog.Write($"自動更新: {staged.Tag} は入れ替え待ち。{AutoUpdatePolicy.Describe(wait)}ので待っている");
-    }
-
-    /// <summary>
-    /// 更新したあとの最初の起動で、一度だけ知らせる。押すと変更点を見られる。
-    /// </summary>
-    private void AnnounceUpdatedIfAny()
-    {
-        if (_autoUpdater?.TakeAppliedNotice() is not { } applied) return;
-
-        _updatedNotice = applied;
-        _balloonTarget = BalloonTarget.Updated;
-
-        if (MainWindow?.DataContext is MainViewModel main)
-        {
-            main.AnnounceStatus($"Kado を {applied.Tag} に更新しました");
-        }
-
-        _tray?.ShowBalloon("Kado", $"Kado を {applied.Tag} に更新しました。ここを押すと変更点を見られます。");
-    }
-
-    /// <summary>「更新しました」の知らせを押された。変更点（リリース本文）を文字のまま見せる。</summary>
-    private void ShowUpdatedNotice()
-    {
-        if (_updatedNotice is not { } applied) return;
-
-        var fallback = UpdateLinks.BuildReleasePageUrl(UpdateLinks.TryBuildAtomUrl(UpdateApiUrl), applied.Tag);
-        var window = new UpdatedNoticeWindow(applied, fallback);
-
-        if (MainWindow is { IsVisible: true } owner) window.Owner = owner;
-
-        window.ShowDialog();
-    }
-
-    // ------------------------------------------------------------------
-    // 常駐中の、新しい版の確認
+    // 更新（確認して知らせる。入れ替えは、利用者が「今すぐ更新」を選んだときだけ）
     // ------------------------------------------------------------------
 
     /// <summary>確認の時期が来ているかを見る間隔。確認そのものは <see cref="UpdateCheckSchedule"/> が決める。</summary>
     private static readonly TimeSpan UpdatePollInterval = TimeSpan.FromMinutes(30);
 
-    /// <summary>
-    /// 常駐しているあいだの確認を始める。
-    /// <para>
-    /// 以前は起動したときと押したときにしか確かめなかった。トレイに入ったまま何日も動かす使い方
-    /// （既定）では、新しい版に一度も気づかなかった。ここでは<b>起動から24時間ごと</b>に静かに確かめる。
-    /// スリープから戻って日付が変わっていたときも確かめる（<see cref="WatchForResume"/>）。
-    /// </para>
-    /// </summary>
+    /// <summary>自動で確かめてよいか。管理者の設定が、利用者の設定より優先。</summary>
+    private bool ChecksUpdateAutomatically()
+    {
+        var policy = UpdateService.LoadPolicy();
+        if (policy?.Disabled == true) return false;
+
+        return policy?.CheckOnStartup ?? _settings is { CheckForUpdateOnStartup: true };
+    }
+
     private void StartUpdatePolling()
     {
         _updatePoll = new DispatcherTimer(DispatcherPriority.Background) { Interval = UpdatePollInterval };
@@ -992,153 +636,352 @@ public partial class App : Application
         Exit += (_, _) => _updatePoll?.Stop();
     }
 
-    /// <summary>
-    /// 時期が来ていれば、静かに確かめる。設定で更新の確認を切っていれば、何もしない。
-    /// </summary>
     private void CheckForUpdateInBackgroundIfDue(bool afterResume)
     {
-        if (_updater is null || _leaving) return;
+        if (_leaving || _handingOff || !ChecksUpdateAutomatically()) return;
 
-        // 設定は動いている間に変わる。確認を切っているなら、通信しない
-        if (_settings is not { CheckForUpdateOnStartup: true }) return;
-
-        // 更新の窓を開いている間は、重ねて確かめない
-        if (_updateWindowOpen) return;
-
-        if (!_updateSchedule.IsDue(DateTime.Now, afterResume)) return;
-
-        _ = CheckForUpdateQuietlyAsync();
+        if (_updateSchedule.IsDue(DateTime.Now, afterResume)) _ = CheckForUpdateQuietlyAsync();
     }
 
-    /// <summary>
-    /// 静かな確認。<b>更新の窓を勝手に開かない。</b>新しい版があれば、トレイの通知と状態行で知らせ、
-    /// 押されたときに更新の窓を開く。最新のとき・確かめられなかったときは何も出さない
-    /// （確かめられなかった理由は shell.log に残っている）。
-    /// </summary>
+    /// <summary>静かな確認。小窓は出さない。失敗は記録だけする（<see cref="UpdateClient"/> が残す）。</summary>
     private async Task CheckForUpdateQuietlyAsync()
     {
-        if (_updater is null) return;
+        if (_updater is null || _settings is null) return;
 
-        UpdateCheckResult result;
         try
         {
-            result = await _updater.CheckAsync().ConfigureAwait(true);
+            var check = await _updater.CheckAsync(_settings.UpdateSource).ConfigureAwait(true);
+
+            if (check.Status == UpdateStatus.Error) _updateSchedule.MarkFailed(DateTime.Now);
+            else _updateSchedule.MarkChecked(DateTime.Now);
+
+            ShowUpdateBanner(check);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // CheckAsync は例外を投げない作り。想定外でも、常駐中に落とさない
-            Shell.ShellDiagnosticsLog.Write($"更新の確認(常駐): 想定外の失敗。{Kado.Core.Net.NetworkDiagnostics.Summarize(ex)}");
+            // 常駐中に、確認の想定外の失敗で落とさない
+            Shell.ShellDiagnosticsLog.Write($"更新の確認: 想定外の失敗。{Kado.Core.Net.NetworkDiagnostics.Summarize(ex)}");
             _updateSchedule.MarkFailed(DateTime.Now);
-            return;
-        }
-
-        switch (result.Status)
-        {
-            case UpdateCheckStatus.AlreadyChecking:
-                // 押しての確認と重なった。そちらが結果を出す。時期はそのまま（次の見回りでまた見る）
-                return;
-
-            case UpdateCheckStatus.Failed:
-                _updateSchedule.MarkFailed(DateTime.Now);
-                return;
-
-            case UpdateCheckStatus.UpToDate:
-                _updateSchedule.MarkChecked(DateTime.Now);
-                return;
-
-            case UpdateCheckStatus.UpdateAvailable:
-                _updateSchedule.MarkChecked(DateTime.Now);
-
-                // 自動更新が入っていれば、裏で落として入れ替え待ちにする（通知は出さない）。
-                // 落とせなかった・SHA256 が取れなかったときは、これまでどおりの通知
-                if (await TryStageInBackgroundAsync(result.Info!).ConfigureAwait(true)) return;
-
-                AnnounceUpdate(result.Info!);
-                return;
         }
     }
 
-    /// <summary>
-    /// 新しい版があることを、割り込まずに知らせる。同じ版は、一度だけ。
-    /// <para>
-    /// 状態行（ウィンドウの下）と、トレイのバルーン。バルーンは押すと更新の窓を開く。
-    /// 通知を出せない設定（集中モードなど）でも、状態行と「更新を確認…」から更新できる。
-    /// </para>
-    /// </summary>
-    private void AnnounceUpdate(UpdateInfo info)
+    /// <summary>画面の上の帯の「新しい版 x.y.z があります」を出し入れする。</summary>
+    private void ShowUpdateBanner(UpdateCheck check)
     {
-        if (_announcedUpdate is { } announced && announced.Version >= info.Version) return;
+        // 確かめられなかったときは、前に分かったことを残す
+        if (check.Status == UpdateStatus.Error) return;
 
-        _announcedUpdate = info;
+        _availableUpdate = check.Status == UpdateStatus.Available ? check : null;
 
         if (MainWindow?.DataContext is MainViewModel main)
         {
-            main.AnnounceStatus($"新しい版 {info.TagName} があります。メニュー（右上の歯車）の「更新を確認…」から更新できます");
+            main.UpdateBanner = check.Release is { } release && _availableUpdate is not null
+                ? $"新しい版 {release.Version} があります"
+                : null;
         }
-
-        _balloonTarget = BalloonTarget.UpdateAvailable;
-        _tray?.ShowBalloon("Kado", $"新しい版 {info.TagName} があります。ここを押すと更新の窓を開きます。");
     }
 
-    /// <summary>通知を押された。知らせた内容に合わせて、更新の窓か、変更点の窓を前に出して開く。</summary>
-    private void OnUpdateBalloonClicked()
+    /// <summary>手で押した確認。結果を知らせ、新しい版があれば小窓で尋ねる。帯を押したときもここ。</summary>
+    private async Task CheckForUpdateManuallyAsync()
     {
-        if (_balloonTarget == BalloonTarget.Updated)
+        if (_updater is null || _settings is null || _checkingUpdate || _handingOff) return;
+
+        _checkingUpdate = true;
+        try
         {
-            ShowUpdatedNotice();
+            var progress = Views.ToastWindow.ShowPersistent("Kado", "更新を確認しています…");
+
+            UpdateCheck check;
+            try
+            {
+                check = await _updater.CheckAsync(_settings.UpdateSource).ConfigureAwait(true);
+            }
+            finally
+            {
+                progress.Close();
+            }
+
+            ShowUpdateBanner(check);
+
+            switch (check.Status)
+            {
+                case UpdateStatus.UpToDate:
+                    Views.ToastWindow.Show("Kado", $"最新の版です（{UpdateService.CurrentVersion}）", withSound: false);
+                    break;
+
+                case UpdateStatus.Preparing:
+                    Views.ToastWindow.Show("Kado", "新しい版の配布物を準備しているところです。少し待ってからお試しください。", withSound: false);
+                    break;
+
+                case UpdateStatus.Disabled:
+                    Views.ToastWindow.Show("Kado", check.Message!, withSound: false);
+                    break;
+
+                case UpdateStatus.Error:
+                    Views.ToastWindow.ShowPersistent("更新を確認できませんでした", check.Message!);
+                    break;
+
+                case UpdateStatus.Available:
+                    await OfferUpdateAsync(check).ConfigureAwait(true);
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Shell.ShellDiagnosticsLog.Write($"更新の確認: 想定外の失敗。{Kado.Core.Net.NetworkDiagnostics.Summarize(ex)}");
+            Views.ToastWindow.ShowPersistent("更新を確認できませんでした", ex.Message);
+        }
+        finally
+        {
+            _checkingUpdate = false;
+        }
+    }
+
+    private async Task OfferUpdateAsync(UpdateCheck check)
+    {
+        if (check.Release is not { } release) return;
+
+        var owner = Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? MainWindow;
+        var (canInstall, reason) = UpdateService.CanInstall();
+
+        switch (Views.UpdateWindow.Ask(owner, UpdateService.CurrentVersion, release, canInstall ? null : reason))
+        {
+            case Views.UpdateChoice.OpenPage:
+                OpenPage(release.PageUrl);
+                break;
+
+            case Views.UpdateChoice.Install:
+                await InstallUpdateAsync(release).ConfigureAwait(true);
+                break;
+        }
+    }
+
+    /// <summary>配布元のページやフォルダを開く。自分で組み立てた https の URL か、設定されたフォルダだけ。</summary>
+    private static void OpenPage(string target)
+    {
+        try
+        {
+            var start = new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true };
+
+            // フォルダは、中の同じ名前の実行ファイルが起動されないよう explorer で開く
+            if (!target.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!Directory.Exists(target)) throw new DirectoryNotFoundException(target);
+
+                start = new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+                start.ArgumentList.Add(target);
+            }
+
+            using var process = System.Diagnostics.Process.Start(start);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            Views.ToastWindow.ShowPersistent("Kado", $"開けませんでした：{target}");
+        }
+    }
+
+    /// <summary>いま入れ替えを始められない理由。始められれば null。</summary>
+    private string? BlocksUpdate()
+    {
+        var main = MainWindow?.DataContext as MainViewModel;
+
+        if (main?.Sync.IsBusy == true) return "同期の最中です。終わってからもう一度お試しください。";
+        if (Views.DragActivity.IsDragging) return "ドラッグの最中です。終わってからもう一度お試しください。";
+
+        return null;
+    }
+
+    /// <summary>再起動で消える入力の中身。何も無ければ空。</summary>
+    private string UnsavedInput()
+    {
+        var main = MainWindow?.DataContext as MainViewModel;
+        var draft = main?.HasQuickDraft == true ? main.QuickText : string.Empty;
+
+        return draft + string.Concat(Views.EditorWindowGuard.DirtyTitles());
+    }
+
+    private async Task InstallUpdateAsync(UpdateRelease release)
+    {
+        if (_updater is null) return;
+
+        if (BlocksUpdate() is { } blocked)
+        {
+            Views.ToastWindow.ShowPersistent("更新できませんでした", blocked);
             return;
         }
 
-        if (_announcedUpdate is not { } info) return;
+        var unsaved = UnsavedInput();
+        if (unsaved.Length > 0 && !Views.ConfirmWindow.Ask(
+                MainWindow, "保存していない入力があります",
+                "クイック入力の打ちかけや、編集中の内容は、再起動すると消えます。", "保存しないで更新", "キャンセル"))
+        {
+            return;
+        }
 
-        BringToFront();
-        ShowUpdateWindow(info);
+        var window = new Views.UpdateProgressWindow();
+        string? failure = null;
+
+        window.ContentRendered += async (_, _) =>
+        {
+            try
+            {
+                failure = await RunInstallAsync(release, unsaved).ConfigureAwait(true);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Shell.ShellDiagnosticsLog.Write($"更新: 失敗。{Kado.Core.Net.NetworkDiagnostics.Summarize(ex)}");
+                failure = ex.Message;
+            }
+
+            window.Finish();
+        };
+
+        window.ShowDialog();
+
+        if (failure is null) return;
+
+        // 常駐の後片付けを済ませたあとの失敗は、この画面では続けられないので立ち上げ直す
+        if (_handingOff)
+        {
+            if (!_updater.RelaunchPrevious())
+            {
+                Shell.FrontMessageBox.Show(
+                    $"更新できませんでした：{failure}\n\nKado を起動し直してください。",
+                    Shell.FrontButtons.Ok, Shell.FrontIcon.Error);
+            }
+
+            Shutdown();
+            return;
+        }
+
+        Views.ToastWindow.ShowPersistent("Kado", $"更新できませんでした：{failure}");
+    }
+
+    /// <returns>失敗した理由。成功して引き継いだら null（このプロセスは終わる）。</returns>
+    private async Task<string?> RunInstallAsync(UpdateRelease release, string unsaved)
+    {
+        var downloaded = await _updater!.DownloadAsync(release).ConfigureAwait(true);
+
+        // ダウンロードのあいだに、入力が変わったら中止する（確かめたあとに増えた分は消せない）
+        if (BlocksUpdate() is { } blocked) return blocked;
+        if (UnsavedInput() != unsaved) return "ダウンロードのあいだに編集の内容が変わったため、中止しました。";
+
+        // トレイに入っていた窓は、再起動のあとも前へ出さない
+        var keepHidden = MainWindow is { IsVisible: false } &&
+                         MainWindow.DataContext is MainViewModel { Shell.IsAtEdge: false };
+
+        var result = await _updater
+            .ApplyAsync(downloaded, keepHidden, () => Dispatcher.Invoke(ReleaseForHandoff))
+            .ConfigureAwait(true);
+
+        if (result.Succeeded)
+        {
+            Shutdown();
+            return null;
+        }
+
+        if (result.Outcome == SwapOutcome.RollbackFailed)
+        {
+            Shell.FrontMessageBox.Show(result.Message, Shell.FrontButtons.Ok, Shell.FrontIcon.Error);
+        }
+
+        return result.Outcome == SwapOutcome.RolledBack
+            ? "新しい版を起動できなかったため、元の版に戻しました。"
+            : result.Message;
     }
 
     /// <summary>
-    /// 更新を確かめられなかったことを、理由に合わせた文言で伝える。
-    /// <para>
-    /// 「ネットワークをご確認ください」だけでは、会社の回線の上限（403）やプロキシの認証（407）の
-    /// ときに次の一手が分からない。失敗したときも、リリースのページへ行ける道を残す
-    /// （自動更新が通らない人ほど、手で入れ替えるしかない）。
-    /// </para>
+    /// 新しい版を起動する直前の後片付け。画面の端の予約・トレイ・ホットキー・裏の同期を手放して、窓を隠す。
+    /// 二重起動の錠とデータベースの接続は、終わるときまで持つ。
     /// </summary>
-    private void ShowUpdateFailure(UpdateFailure? failure)
+    private void ReleaseForHandoff()
     {
-        var message = failure?.Message ?? "更新を確かめられませんでした。ネットワークをご確認ください。";
-        var page = failure?.ReleasePageUrl ?? string.Empty;
+        _handingOff = true;
+        _updatePoll?.Stop();
+        _background?.Dispose();
+        _background = null;
+        _shellController?.Save();
+        ReleaseShell();
+        _hotKeys?.Dispose();
+        _hotKeys = null;
+        _tray?.Dispose();
+        _tray = null;
 
-        // 応答から来た値ではなく自分で組み立てた URL だが、開く前に行き先を確かめる流儀は揃える
-        var canOpen = page.Length > 0 && ReleaseFeed.IsAllowedDownloadUrl(page);
-
-        if (!canOpen)
+        foreach (var window in Windows.OfType<Window>().Where(w => w is not Views.UpdateProgressWindow).ToArray())
         {
-            MessageBox.Show(MainWindow, message, "Kado", MessageBoxButton.OK, MessageBoxImage.Warning);
+            window.Hide();
+        }
+    }
+
+    /// <summary>引き継ぎの起動で、起動できたことを旧版へ知らせ、旧版の錠が空くのを待って引き取る。</summary>
+    private void CompleteHandoff()
+    {
+        if (_handoff is not { } handoff) return;
+
+        _handoff = null;
+        SignalStarted(handoff.Signal);
+
+        _instance = SingleInstance.TryAcquire(StartupArguments.PreviousProcessWait);
+        if (_instance is null)
+        {
+            Shutdown();
             return;
         }
 
-        var answer = MessageBox.Show(
-            MainWindow, message + "\n\nリリースのページを開きますか？",
-            "Kado", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        _instance.ListenForActivation(() => Dispatcher.InvokeAsync(BringToFront));
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => _updater?.CleanupLeftovers());
+    }
 
-        if (answer != MessageBoxResult.Yes) return;
+    private static void SignalStarted(string name)
+    {
+        if (System.Threading.EventWaitHandle.TryOpenExisting(name, out var started))
+        {
+            using (started) started.Set();
+        }
+    }
 
-        try
+    /// <summary>更新した直後なら知らせる。失敗して元の版を起動し直したときも知らせる。</summary>
+    private void AnnounceUpdateResult(string[] args)
+    {
+        // 1.3.x から来たときは、いままでの版は分からない（入れた版の控えだけが残っている）
+        var legacy = _settings?.TakeLegacyUpdateRecord();
+
+        if (args.Contains(StartupArguments.UpdateFailed))
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page) { UseShellExecute = true });
+            Views.ToastWindow.ShowPersistent(
+                "Kado", "更新できませんでした：新しい版を起動できなかったため、元の版に戻しました。");
+            return;
         }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            // 既定のブラウザが無いなど。開けなくてもアプリの動きには差し支えない
-        }
+
+        var from = StartupArguments.Handoff(args)?.From;
+        var updated = from is not null
+                      || args.Contains(StartupArguments.AfterUpdate)
+                      || (UpdateVersion.TryParse(legacy, out var applied) && applied == UpdateService.CurrentVersion);
+        if (!updated) return;
+
+        var message = from is null
+            ? $"Kado を {UpdateService.CurrentVersion} に更新しました"
+            : $"Kado を {from} から {UpdateService.CurrentVersion} に更新しました";
+
+        if (MainWindow?.DataContext is MainViewModel main) main.AnnounceStatus(message);
+        Views.ToastWindow.Show("Kado", message, withSound: false);
     }
 
     /// <summary>
     /// 隠れている窓を前に出す。
     /// <para>畳まれていたら開く。2本目を起動したときに、押した甲斐があるようにする。</para>
     /// </summary>
+    /// <summary>Windows の終了の問い合わせを受けたか。更新中の小窓が、終了を妨げないように見る。</summary>
+    internal bool IsSessionEnding => _sessionEndQueried;
+
     internal void BringToFront()
     {
+        if (_handingOff)
+        {
+            Views.ToastWindow.Show("Kado", "更新の最中です。終わると起動し直します。", withSound: false);
+            return;
+        }
+
         if (MainWindow is not { } window) return;
 
         // 居かたに応じた出し方（スライドなら最前面へ入れ直す）は ShellController が持つ。
@@ -1240,6 +1083,9 @@ public partial class App : Application
     private void RestartProcess()
     {
         _leaving = true;
+
+        // 引き継ぎの起動の途中で立ち上げ直すのは、起動できたということ。旧版に戻させない
+        if (_handoff is { } handoff) SignalStarted(handoff.Signal);
 
         if (!TryLaunchSelf())
         {
@@ -1575,7 +1421,6 @@ public partial class App : Application
 
         _tray = new Shell.TrayIcon("Kado", BuildTrayMenu(main));
         _tray.Activated += (_, _) => Dispatcher.Invoke(BringToFront);
-        _tray.BalloonClicked += (_, _) => Dispatcher.Invoke(OnUpdateBalloonClicked);
 
         // 他のアプリを使っているあいだでも効かせる。取られていれば黙って諦める
         _hotKeys = Shell.GlobalHotKeys.Attach(window);

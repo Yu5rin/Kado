@@ -887,6 +887,18 @@
             </Grid>
         </Border>
 
+        <!--
+            新しい版があるときだけ、ツールバーの下に細い帯を出す。ツールバーの中に置くと、
+            幅が狭いときに表示の切り替えを押し出して隠すため。押すと内容を確かめて選ぶ
+        -->
+        <Border DockPanel.Dock="Top" Padding="10,3" Background="{DynamicResource PanelBrush}"
+                BorderThickness="0,0,0,1" BorderBrush="{DynamicResource LineBrush}"
+                Visibility="{Binding UpdateBanner, Converter={StaticResource NullToVisibility}}">
+            <Button HorizontalAlignment="Right" Style="{StaticResource GhostButtonStyle}"
+                    MinWidth="0" Padding="8,2" Content="{Binding UpdateBanner}"
+                    Command="{Binding CheckForUpdateCommand}" ToolTip="クリックして更新の内容を確認" />
+        </Border>
+
         <!-- 本体（.body） -->
         <Grid x:Name="WindowLayout" SizeChanged="OnWindowLayoutSizeChanged">
             <!--

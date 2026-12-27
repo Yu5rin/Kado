@@ -9,7 +9,8 @@
 
 1. **手順を確かめる**：この節と「リリース」の節を読む。Kado の事情は次のとおり
    - 版を書くファイルは無い。版はリリースワークフロー（`release.yml`）の入力で渡し、
-     発行のときに `-p:Version` で焼き込む。**版を上げる PR は作らない**。CHANGELOG も無い
+     発行のときに `-p:Version` で焼き込む。**版を上げる PR は作らない**。CHANGELOG.md の
+     「未公開」の節は、版が決まったら版の番号に直す
    - `release.yml` のきっかけは2つ。`dev` での手動実行（`workflow_dispatch`）は
      ビルド・テスト・発行をして成果物を残すだけ。タグ `v*` の push で Releases に
      **下書き**を作る（すぐには公開しない）
@@ -25,7 +26,7 @@
 4. **タグを打つコマンドを渡す**：下の PowerShell を、版を埋めて1つのコードブロックで
    渡す。Windows PowerShell 5.1 で動く形にする
 5. **タグの push と公開は、選択肢をダイアログで出し、ユーザーが選んでから**進める
-6. **下書きができたら**、添付（`.exe` と `.zip`）・SHA256・本文を確かめて報告する。
+6. **下書きができたら**、添付（`.exe`・`.zip`・`.exe.sha256`・`latest.json`）・SHA256・本文を確かめて報告する。
    公開はユーザーが行う。公開後は `releases/latest` が新しい版になったことを確かめる
 
 タグは Claude Code のセッションからは push できない（ブランチは通るが
@@ -70,22 +71,19 @@ unknown」で作れず、続く push も「src refspec … does not match any」
   出ないので、公開するまで更新の窓には出ない（以前はすぐ公開していたため、書き換えるまでの間
   「(ここに書く)」が利用者に見えていた）
 
-**更新の窓は本文を読んでいる**（`ReleaseFeed.Parse` が `body` を `ReleaseNotes` に入れ、
-`UpdateWindow` がそのまま出す）。条件は次のとおり。
+### 更新が当てにしている約束（変えない）
 
-- 本文は Markdown として解釈されない。見出しや強調の記号、表の行、「## ダウンロード」の節は
-  落として出す（`ReleaseNotesText.Plain`）
-- SHA256 の照合は本文を見ない。GitHub が添付ファイルごとに持つ `digest` を読む
-  （`ReleaseFeed.ReadSha256`）。だから本文の表は人が確かめるためのもので、形を変えても更新は壊れない
-- 更新が落とすのは添付のうち最初の `.exe`。表の並びではなく添付の並びで決まる
-- **GitHub の API が回数の上限（403）で断られたときは、配布物の URL を組み立てて落とす。**
-  会社の共有回線ではこれが毎回起きる。組み立ては
-  `https://github.com/Yu5rin/Kado/releases/download/v{版}/Kado-{版}-win-x64.exe`
-  （`UpdateLinks.BuildAssetFileName`）なので、**`release.yml` の exe の名前を変えたら
-  ここも直す**（`UpdateLinksTests` が突き合わせている）。この場合は本文と SHA256 が取れず、
-  窓には「変更点を読めませんでした。リリースのページで確かめてください」と出る
-- 最新の版は、API ではなく Atom フィード（`releases.atom`）で先に見る。Atom のタグは
-  `vX.Y.Z` の形だけを読む。**タグを `v1.0.6-beta` のような形にすると、更新の窓には出ない**
+配った版が、次の名前と形を使って新しい版を取りに来る。
+
+- タグは `vX.Y.Z`。配布物は `Kado-X.Y.Z-win-x64.exe`（`UpdateSource.AssetFileName`。
+  `UpdateTests` が `release.yml` と突き合わせている）
+- 照合値は `<exe の名前>.sha256`（`値  ファイル名` の1行）。**無い間は更新を知らせない**ので、
+  添付し忘れると更新が届かない。`latest.json` は共有フォルダや社内サーバーから配るときに使う
+- 1.3.x までの版は、GitHub の API の本文を窓に出し、**添付の並びで最初の `.exe`** を落とし、
+  新しい版を `--after-update`（と `--keep-hidden`）付きで起動する。新しい版はこの引数を受け付け続ける
+- 1.4 からの版どうしは `--updated-from <版> --update-signal <名前付きイベント>` で引き継ぐ
+  （`StartupArguments`）。名前の頭は `Local\Kado.Update.Started.`
+- 更新の小窓の変更点は、`releases.atom` の本文（HTML）から表と「ダウンロード」の節を落として出す
 
 ## 旧い名前（SlideinaCalendar）
 

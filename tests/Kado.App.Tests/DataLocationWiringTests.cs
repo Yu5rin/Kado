@@ -88,16 +88,7 @@ public class DataLocationWiringTests
     {
         var source = File.ReadAllText(Path.Combine(AppDirectory, "App.xaml.cs"));
 
-        Assert.Equal(2, Regex.Matches(source, @"NotifyIfRollbackFailed\(result\);").Count);
         Assert.Contains("SwapOutcome.RollbackFailed", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void 自動更新の置き場所は保存先のupdates()
-    {
-        var source = File.ReadAllText(Path.Combine(AppDirectory, "Update", "UpdateService.cs"));
-
-        Assert.Matches(new Regex(@"StagedDirectory\s*=>\s*Path\.Combine\(Kado\.Data\.DataLocation\.Directory,\s*""updates""\)"), source);
     }
 
     // ------------------------------------------------------------------

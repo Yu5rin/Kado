@@ -55,41 +55,16 @@ public class ResilienceWiringTests
     {
         var service = Read("Update/UpdateService.cs");
 
-        Assert.Contains("Task.Run(() => Apply(downloadedExe, keepHidden))", service, StringComparison.Ordinal);
-        Assert.Contains("ExecutableSwap.Run", service, StringComparison.Ordinal);
+        Assert.Contains("Task.Run(() => ExecutableSwap.Run(", service, StringComparison.Ordinal);
+        Assert.Contains("StartOutcome.Exited) throw", service, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void 更新の窓は入れ替えの失敗を専用の文言で出す()
+    public void 更新中の小窓は終わるまで閉じない()
     {
-        var window = Read("Views/UpdateWindow.xaml.cs");
+        var window = Read("Views/UpdateProgressWindow.xaml.cs");
 
-        Assert.Contains("await _updater.ApplyAsync(", window, StringComparison.Ordinal);
-        Assert.Contains("swap.Message", window, StringComparison.Ordinal);
-        Assert.DoesNotContain("_updater.Apply(", window, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void リリースのページを開くProcessStartも受ける()
-    {
-        var open = Slice(Read("Views/UpdateWindow.xaml.cs"), "private void OpenPage_Click", "protected override void OnClosing");
-
-        Assert.Contains("catch", open, StringComparison.Ordinal);
-        Assert.Contains("Win32Exception", open, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void 待機カーソルは窓やメッセージを出す前に戻す()
-    {
-        var check = Slice(App, "private async Task CheckForUpdateAsync", "private void ShowUpdateFailure");
-
-        var reset = check.IndexOf("Mouse.OverrideCursor = null", StringComparison.Ordinal);
-        var dialog = check.IndexOf("new UpdateWindow", StringComparison.Ordinal);
-        var message = check.IndexOf("MessageBox.Show", StringComparison.Ordinal);
-
-        Assert.True(reset >= 0);
-        Assert.True(reset < dialog, "更新の窓（ShowDialog）より前にカーソルを戻すこと");
-        Assert.True(reset < message, "メッセージより前にカーソルを戻すこと");
+        Assert.Contains("e.Cancel = true", window, StringComparison.Ordinal);
     }
 
     // ------------------------------------------------------------------

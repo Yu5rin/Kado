@@ -588,14 +588,29 @@ public sealed partial class MainViewModel : ObservableObject, IStatusSource
 
     private Func<Task>? _checkForUpdate;
 
-    /// <summary>
-    /// 更新の通信を試す（設定の「うまく更新できないとき」）。
-    /// <para>
-    /// <see cref="CheckForUpdate"/> と同じく、中身は Windows 側の仕事。入っていなければ
-    /// 設定画面のボタンを押せなくする。
-    /// </para>
-    /// </summary>
-    public Func<Task<Update.ConnectionProbeReport>>? CheckUpdateConnection { get; set; }
+/// <summary>管理者の更新の設定を読む。App が入れる。</summary>
+    public Func<Update.UpdatePolicy?>? LoadUpdatePolicy { get; set; }
+
+    /// <summary>ログのあるフォルダを開く。App が入れる。</summary>
+    public Action? OpenLogFolder { get; set; }
+
+    private string? _updateBanner;
+
+    /// <summary>画面の上の帯に出す「新しい版 x.y.z があります」。無ければ null。</summary>
+    public string? UpdateBanner
+    {
+        get => _updateBanner;
+        set
+        {
+            if (_updateBanner == value) return;
+
+            _updateBanner = value;
+            Raise(nameof(UpdateBanner));
+        }
+    }
+
+    /// <summary>クイック入力に打ちかけがあるか。更新の再起動で消えるので、先に確かめる。</summary>
+    public bool HasQuickDraft => !string.IsNullOrWhiteSpace(_quickText);
 
     // ------------------------------------------------------------------
     // 状態
@@ -1580,13 +1595,6 @@ public sealed partial class MainViewModel : ObservableObject, IStatusSource
         }
     }
 
-    /// <summary>
-    /// クイック入力か検索の欄に、打ちかけの文字があるか。
-    /// <para>自動更新は再起動するので、打ちかけがあるあいだは入れ替えない（<c>AutoUpdatePolicy</c>）。</para>
-    /// </summary>
-    public bool HasDraftInput =>
-        !string.IsNullOrWhiteSpace(_quickText) || !string.IsNullOrWhiteSpace(_searchText);
-
     // ------------------------------------------------------------------
     // クイック入力
     //
@@ -1997,7 +2005,8 @@ public sealed partial class MainViewModel : ObservableObject, IStatusSource
             ImportWorkingDaysCommand, ImportLegacyBackupCommand, FetchWorkingDayFeedCommand,
             ExportWorkingDayFeedCommand, RemoveDuplicatesCommand, BackupCommand, RestoreCommand,
             ImportGoogleClientCommand, CheckForUpdateCommand,
-            CheckUpdateConnection,
+            LoadUpdatePolicy?.Invoke(),
+            OpenLogFolder is { } openLog ? new RelayCommand(openLog) : null,
             category: category, status: this);
 
         // 画面を閉じるまで、開いていた分類を覚えておく。次に開くときはそこから始める
