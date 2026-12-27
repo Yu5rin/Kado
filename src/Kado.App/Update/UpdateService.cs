@@ -13,7 +13,7 @@ namespace Kado.App.Update;
 internal sealed class UpdateService
 {
     /// <summary>新しい版の合図を待つ上限。過ぎても動いていれば、戻さずに任せる（利用者が窓を見ているかもしれない）。</summary>
-    private static readonly TimeSpan SignalWait = TimeSpan.FromMinutes(3);
+    internal static readonly TimeSpan SignalWait = TimeSpan.FromMinutes(3);
 
     private readonly Action<string> _log;
     private readonly UpdateClient _client;

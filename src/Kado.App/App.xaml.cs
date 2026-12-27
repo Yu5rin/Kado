@@ -58,7 +58,7 @@ public partial class App : Application
     /// 引き継ぎで起動して、まだ合図を出していない。このあいだに失敗したら窓を出さずにすぐ終わる。
     /// 窓を出して止まると、旧版が「動いている」とみなして戻せなくなる。
     /// </summary>
-    private static bool s_handoffPending;
+    private static volatile bool s_handoffPending;
     private BackgroundSync? _background;
     private UpdateService? _updater;
 
@@ -122,6 +122,12 @@ public partial class App : Application
         // 更新の引き継ぎで起動された。旧版は「起動できた」の合図を受けるまで終わらず、錠も持ったまま
         _handoff = StartupArguments.Handoff(e.Args);
         s_handoffPending = _handoff is not null;
+        if (s_handoffPending)
+        {
+            // 旧版が合図を待つのをやめたあとは戻す役がいないので、失敗を窓で知らせる
+            _ = Task.Delay(UpdateService.SignalWait + TimeSpan.FromSeconds(10))
+                .ContinueWith(_ => s_handoffPending = false, TaskScheduler.Default);
+        }
 
         // 2本動くと同期が壊れる。同じデータベースを開き、同じカレンダーへ書き戻すため
         if (_handoff is null)
@@ -543,7 +549,8 @@ public partial class App : Application
                 // 古い写しで立ち上げているときは、自動の同期を始めない。古い内容のまま Google と
                 // 同期すると、新しいほうで済ませた変更の上に、古い内容の送信や取り込みが重なる。
                 // 手で押す同期は止めない
-                if (!DataLocation.PausesBackgroundSync) _background.Start();
+                // 更新の引き継ぎでは、錠を取るまで始めない（CompleteHandoff）
+                if (!DataLocation.PausesBackgroundSync && _handoff is null) _background.Start();
 
                 // 手で押した同期や、繋いだ直後の同期がうまくいったら、失敗で延びた間隔を戻す
                 main.Sync.Succeeded += (_, _) => _background?.ReportSuccess();
@@ -860,16 +867,23 @@ public partial class App : Application
         // 常駐の後片付けを済ませたあとの失敗は、この画面では続けられないので立ち上げ直す
         if (_handingOff)
         {
-            RestoreDatabaseIfMigrated();
-
-            if (!_updater.RelaunchPrevious())
+            // 途中で何が起きても終わる。抜けると、窓の無いまま錠を持ったプロセスが残る
+            try
             {
-                Shell.FrontMessageBox.Show(
-                    $"更新できませんでした：{failure}\n\nKado を起動し直してください。",
-                    Shell.FrontButtons.Ok, Shell.FrontIcon.Error);
+                RestoreDatabaseIfMigrated();
+
+                if (!_updater.RelaunchPrevious())
+                {
+                    Shell.FrontMessageBox.Show(
+                        $"更新できませんでした：{failure}\n\nKado を起動し直してください。",
+                        Shell.FrontButtons.Ok, Shell.FrontIcon.Error);
+                }
+            }
+            finally
+            {
+                Shutdown();
             }
 
-            Shutdown();
             return;
         }
 
@@ -891,7 +905,7 @@ public partial class App : Application
                 Shell.ShellDiagnosticsLog.Write("更新: 新しい版が上げたデータベースを、起動する前の写しに戻した");
             }
         }
-        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Shell.ShellDiagnosticsLog.Write($"更新: データベースを戻せなかった。{ex.GetType().Name}: {ex.Message}");
         }
@@ -985,6 +999,7 @@ public partial class App : Application
         }
 
         _instance.ListenForActivation(() => Dispatcher.InvokeAsync(BringToFront));
+        if (!DataLocation.PausesBackgroundSync) _background?.Start();
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => _updater?.CleanupLeftovers());
     }
 
@@ -1197,6 +1212,8 @@ public partial class App : Application
     /// <returns>開けた接続。開けなかった（終了・立ち上げ直しにした）なら null。</returns>
     private SqliteConnection? OpenDatabaseOrAskUser()
     {
+        var triedSnapshot = false;
+
         while (true)
         {
             try
@@ -1215,6 +1232,20 @@ public partial class App : Application
                 {
                     Shutdown(1);
                     return null;
+                }
+
+                // 更新に失敗して戻したのに、データベースだけ新しい版のままになっている場合
+                if (kind == DatabaseOpenFailureKind.NewerVersion && !triedSnapshot)
+                {
+                    triedSnapshot = true;
+                    try
+                    {
+                        if (UpdateSnapshot.RestoreIfMigrated(CalendarDatabase.DefaultPath)) continue;
+                    }
+                    catch (Exception restore) when (restore is not OutOfMemoryException)
+                    {
+                        Shell.ShellDiagnosticsLog.Write($"更新前の写しから戻せなかった。{restore.GetType().Name}: {restore.Message}");
+                    }
                 }
 
                 if (DatabaseOpenFailure.OffersSetAside(kind))
