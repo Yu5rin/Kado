@@ -45,13 +45,17 @@ public static class UpdateSnapshot
 
     public static void Delete(string databasePath)
     {
-        try
+        // 写しを開くと -wal と -shm もできる
+        foreach (var suffix in (string[])["", "-wal", "-shm"])
         {
-            File.Delete(PathFor(databasePath));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // 次の起動でまた試す
+            try
+            {
+                File.Delete(PathFor(databasePath) + suffix);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // 次の起動でまた試す
+            }
         }
     }
 }
